@@ -21,6 +21,7 @@ const timeline = {
     dragging: false,            
     startX: 0                   
 };
+window.timeline = timeline;
 
 const DOM = {
     viewport: null,
@@ -197,9 +198,13 @@ function dragTimeline(deltaX) {
 
     if (newYear === timeline.currentYear) return;
 
-    const prevEra = typeof getCurrentEra === 'function' ? getCurrentEra(timeline.currentYear) : null;
-    const nextEra = typeof getCurrentEra === 'function' ? getCurrentEra(newYear) : null;
-    const eraChanged = !prevEra || !nextEra || (prevEra.id !== nextEra.id);
+    const prevErasKey = (typeof getActiveEras === 'function')
+        ? getActiveEras(timeline.currentYear).map(e => e.id).sort().join(',')
+        : (typeof getCurrentEra === 'function' && getCurrentEra(timeline.currentYear) ? getCurrentEra(timeline.currentYear).id : '');
+    const nextErasKey = (typeof getActiveEras === 'function')
+        ? getActiveEras(newYear).map(e => e.id).sort().join(',')
+        : (typeof getCurrentEra === 'function' && getCurrentEra(newYear) ? getCurrentEra(newYear).id : '');
+    const eraChanged = prevErasKey !== nextErasKey;
 
     timeline.currentYear = newYear;
     if (typeof translateFromYear === 'function') {
@@ -243,9 +248,13 @@ function animateTimelineYear(targetYear, callback = null, shouldReload = true) {
         return;
     }
 
-    const startEra = typeof getCurrentEra === 'function' ? getCurrentEra(startYear) : null;
-    const targetEra = typeof getCurrentEra === 'function' ? getCurrentEra(targetYear) : null;
-    const eraChanged = !startEra || !targetEra || (startEra.id !== targetEra.id);
+    const startErasKey = (typeof getActiveEras === 'function')
+        ? getActiveEras(startYear).map(e => e.id).sort().join(',')
+        : (typeof getCurrentEra === 'function' && getCurrentEra(startYear) ? getCurrentEra(startYear).id : '');
+    const targetErasKey = (typeof getActiveEras === 'function')
+        ? getActiveEras(targetYear).map(e => e.id).sort().join(',')
+        : (typeof getCurrentEra === 'function' && getCurrentEra(targetYear) ? getCurrentEra(targetYear).id : '');
+    const eraChanged = startErasKey !== targetErasKey;
 
     const startTime = performance.now();
     const duration = 300; // Durasi animasi dalam milidetik
@@ -295,7 +304,7 @@ function animateTimelineYear(targetYear, callback = null, shouldReload = true) {
 // 6. ZOOM & INTERVAL DYNAMIC SCALING
 // =========================================================================
 
-// Mengatur perbesaran/perkecilan skala pixel timeline
+// Mengatur perbesaran/perkecilan skala pixel timeline secara bertahap (+ / -)
 function zoomTimeline(step) {
     const nextZoom = timeline.pixelPerYear + step;
 
@@ -304,12 +313,13 @@ function zoomTimeline(step) {
     }
 
     const currentYear = timeline.currentYear;
-    timeline.pixelPerYear = nextZoom;
+    timeline.pixelPerYear = Number(nextZoom.toFixed(2));
 
     updateTimelineInterval(); // Sesuaikan ulang kerapatan garis
-    buildRuler();             // Gambar ulang penggaris (skala penggaris)
-    setTimelineYear(currentYear); // Kembalikan posisi fokus ke tahun sebelum zoom
+    if (typeof buildRuler === 'function') buildRuler(); // Gambar ulang penggaris (skala penggaris)
+    setTimelineYear(currentYear, false); // Kembalikan posisi fokus ke tahun sebelum zoom
 }
+window.zoomTimeline = zoomTimeline;
 
 // Menentukan kerapatan interval penggaris secara otomatis berdasarkan tingkat zoom (pixelPerYear)
 function updateTimelineInterval() {

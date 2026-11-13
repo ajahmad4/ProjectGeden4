@@ -33,7 +33,12 @@ function toggleNarrativePanel() {
         if (reopenBtn) reopenBtn.classList.add('hidden');
 
         if (window.narrativeMap) {
-            setTimeout(() => window.narrativeMap.invalidateSize(), 300);
+            setTimeout(() => {
+                window.narrativeMap.invalidateSize();
+                if (window.narrativeMiniMap && window.narrativeMiniMap._miniMap) {
+                    window.narrativeMiniMap._miniMap.invalidateSize();
+                }
+            }, 300);
         }
     } else {
         // Sembunyikan panel materi (Peta Fullscreen 100%)
@@ -41,7 +46,12 @@ function toggleNarrativePanel() {
         if (reopenBtn) reopenBtn.classList.remove('hidden');
 
         if (window.narrativeMap) {
-            setTimeout(() => window.narrativeMap.invalidateSize(), 300);
+            setTimeout(() => {
+                window.narrativeMap.invalidateSize();
+                if (window.narrativeMiniMap && window.narrativeMiniMap._miniMap) {
+                    window.narrativeMiniMap._miniMap.invalidateSize();
+                }
+            }, 300);
         }
     }
 }
@@ -348,6 +358,14 @@ function sinkronisasiPetaKurikulum(sub) {
         window.narrativeMap.closePopup();
     }
 
+    // Bersihkan seluruh layer group kurikulum
+    if (typeof narrativeLayerMasjid !== 'undefined') narrativeLayerMasjid.clearLayers();
+    if (typeof narrativeLayerKerajaan !== 'undefined') narrativeLayerKerajaan.clearLayers();
+    if (typeof narrativeLayerPelabuhan !== 'undefined') narrativeLayerPelabuhan.clearLayers();
+    if (typeof narrativeLayerKota !== 'undefined') narrativeLayerKota.clearLayers();
+    if (typeof narrativeLayerJalurSitus !== 'undefined') narrativeLayerJalurSitus.clearLayers();
+    if (typeof narrativeLayerWilayahKekuasaan !== 'undefined') narrativeLayerWilayahKekuasaan.clearLayers();
+
     // Bersihkan marker, jalur, dan wilayah lama dari peta narasi
     if (Array.isArray(narrativeMapMarkers)) {
         narrativeMapMarkers.forEach(layer => {
@@ -381,7 +399,12 @@ function sinkronisasiPetaKurikulum(sub) {
                     </div>
                 `);
                 polygon._curriculumEntity = { type: 'wilayah', id: wId, name: wData.nama };
-                polygon.addTo(window.narrativeMap);
+
+                if (typeof narrativeLayerWilayahKekuasaan !== 'undefined') {
+                    polygon.addTo(narrativeLayerWilayahKekuasaan);
+                } else {
+                    polygon.addTo(window.narrativeMap);
+                }
                 narrativeMapMarkers.push(polygon);
 
                 wData.koordinat.forEach(coord => navBounds.extend(coord));
@@ -411,7 +434,12 @@ function sinkronisasiPetaKurikulum(sub) {
                     </div>
                 `);
                 polyline._curriculumEntity = { type: 'jalur', id: jId, name: jData.nama };
-                polyline.addTo(window.narrativeMap);
+
+                if (typeof narrativeLayerJalurSitus !== 'undefined') {
+                    polyline.addTo(narrativeLayerJalurSitus);
+                } else {
+                    polyline.addTo(window.narrativeMap);
+                }
                 narrativeMapMarkers.push(polyline);
 
                 jData.koordinat.forEach(coord => navBounds.extend(coord));
@@ -425,8 +453,17 @@ function sinkronisasiPetaKurikulum(sub) {
         relasi.markers.forEach((mId, idx) => {
             const mData = markerMap[mId] || (typeof mId === 'string' ? markerMap[mId.toLowerCase()] : null);
             if (mData && mData.koordinat) {
+                let kategori = mData.kategori;
+                if (!kategori && typeof dataObjekAtlas !== 'undefined') {
+                    const objAtlas = dataObjekAtlas.find(oa => oa.relasi && oa.relasi.markers && oa.relasi.markers.includes(mId));
+                    if (objAtlas && objAtlas.kategori) {
+                        kategori = objAtlas.kategori;
+                    }
+                }
+                if (!kategori) kategori = 'kota';
+
                 const markerIcon = typeof buatIkonSejarah === 'function'
-                    ? buatIkonSejarah(mData.kategori || 'kota')
+                    ? buatIkonSejarah(kategori)
                     : new L.Icon.Default();
 
                 const marker = L.marker(mData.koordinat, { icon: markerIcon });
@@ -438,7 +475,26 @@ function sinkronisasiPetaKurikulum(sub) {
                 `, { autoPan: false });
 
                 marker._curriculumEntity = { type: 'marker', id: mId, name: mData.nama };
-                marker.addTo(window.narrativeMap);
+
+                switch (kategori) {
+                    case 'masjid':
+                        if (typeof narrativeLayerMasjid !== 'undefined') marker.addTo(narrativeLayerMasjid);
+                        else marker.addTo(window.narrativeMap);
+                        break;
+                    case 'kerajaan':
+                        if (typeof narrativeLayerKerajaan !== 'undefined') marker.addTo(narrativeLayerKerajaan);
+                        else marker.addTo(window.narrativeMap);
+                        break;
+                    case 'pelabuhan':
+                        if (typeof narrativeLayerPelabuhan !== 'undefined') marker.addTo(narrativeLayerPelabuhan);
+                        else marker.addTo(window.narrativeMap);
+                        break;
+                    default:
+                        if (typeof narrativeLayerKota !== 'undefined') marker.addTo(narrativeLayerKota);
+                        else marker.addTo(window.narrativeMap);
+                        break;
+                }
+
                 narrativeMapMarkers.push(marker);
 
                 navBounds.extend(mData.koordinat);
@@ -553,7 +609,14 @@ function initNarrativeMode() {
 }
 
 function renderCurriculumWelcomeState() {
-    // 1. Bersihkan marker atau layer sebelumnya dari peta kurikulum
+    // 1. Bersihkan seluruh layer group & marker sebelumnya dari peta kurikulum
+    if (typeof narrativeLayerMasjid !== 'undefined') narrativeLayerMasjid.clearLayers();
+    if (typeof narrativeLayerKerajaan !== 'undefined') narrativeLayerKerajaan.clearLayers();
+    if (typeof narrativeLayerPelabuhan !== 'undefined') narrativeLayerPelabuhan.clearLayers();
+    if (typeof narrativeLayerKota !== 'undefined') narrativeLayerKota.clearLayers();
+    if (typeof narrativeLayerJalurSitus !== 'undefined') narrativeLayerJalurSitus.clearLayers();
+    if (typeof narrativeLayerWilayahKekuasaan !== 'undefined') narrativeLayerWilayahKekuasaan.clearLayers();
+
     if (window.narrativeMap && Array.isArray(narrativeMapMarkers)) {
         narrativeMapMarkers.forEach(layer => {
             if (layer && typeof layer.remove === 'function') layer.remove();
@@ -869,6 +932,19 @@ function focusNarrativeEntity(type, id) {
     );
 
     if (!targetLayer) return;
+
+    // Pastikan layer group aktif jika sebelumnya dinonaktifkan di kontrol filter
+    const checkAndAddGroup = (grp) => {
+        if (typeof grp !== 'undefined' && grp && grp.hasLayer(targetLayer) && window.narrativeMap && !window.narrativeMap.hasLayer(grp)) {
+            window.narrativeMap.addLayer(grp);
+        }
+    };
+    checkAndAddGroup(typeof narrativeLayerMasjid !== 'undefined' ? narrativeLayerMasjid : null);
+    checkAndAddGroup(typeof narrativeLayerKerajaan !== 'undefined' ? narrativeLayerKerajaan : null);
+    checkAndAddGroup(typeof narrativeLayerPelabuhan !== 'undefined' ? narrativeLayerPelabuhan : null);
+    checkAndAddGroup(typeof narrativeLayerKota !== 'undefined' ? narrativeLayerKota : null);
+    checkAndAddGroup(typeof narrativeLayerJalurSitus !== 'undefined' ? narrativeLayerJalurSitus : null);
+    checkAndAddGroup(typeof narrativeLayerWilayahKekuasaan !== 'undefined' ? narrativeLayerWilayahKekuasaan : null);
 
     const isDesktop = window.innerWidth > 768;
     const floatingPanel = document.getElementById('narrative-floating-panel');

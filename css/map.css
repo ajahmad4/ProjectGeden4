@@ -100,6 +100,33 @@ body.mode-welcome .leaflet-control-container {
     box-shadow: 0 8px 22px rgba(0, 0, 0, 0.10);
 }
 
+/* --- Kontrol Peta Khusus Mode Kurikulum (#narrative-map) --- */
+#narrative-map .leaflet-top.leaflet-left {
+    top: 16px;
+    left: 16px;
+}
+
+#narrative-map .leaflet-bottom.leaflet-left {
+    bottom: 20px;
+    left: 16px;
+}
+
+#narrative-map .leaflet-control {
+    margin: 0 0 10px 0 !important;
+}
+
+#narrative-map .leaflet-control-minimap {
+    margin: 0 !important;
+}
+
+[data-theme="dark"] .leaflet-control-minimap {
+    border: 2px solid var(--border-panel) !important;
+}
+
+[data-theme="dark"] .leaflet-control-layers-toggle {
+    filter: invert(1) brightness(1.2);
+}
+
 /* --- Map Custom Markers --- */
 .atlas-marker {
     width: 34px;

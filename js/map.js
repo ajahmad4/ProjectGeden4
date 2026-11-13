@@ -164,18 +164,42 @@ function buatIkonSejarah(kategori) {
 
 
 
+// ==========================================
+// 7. INISIALISASI LAYER & PETA KURIKULUM (NARRATIVE MAP)
+// ==========================================
+var narrativeLayerMasjid = L.layerGroup();
+var narrativeLayerKerajaan = L.layerGroup();
+var narrativeLayerPelabuhan = L.layerGroup();
+var narrativeLayerKota = L.layerGroup();
+var narrativeLayerJalurSitus = L.layerGroup();
+var narrativeLayerWilayahKekuasaan = L.layerGroup();
+
 // Variable global untuk map narasi
 let narrativeMap = null;
 let narrativeTileLayer = null;
+let narrativeMiniMap = null;
+let narrativeLayerControl = null;
+let narrativeZoomControl = null;
 
 function initNarrativeMap() {
     if (narrativeMap) return; // Mencegah inisialisasi ulang jika sudah ada
 
     // Inisialisasi Leaflet di div #narrative-map
     narrativeMap = L.map('narrative-map', {
-        zoomControl: false, // Boleh di-false agar tampilan UI bersih
-        attributionControl: false
+        zoomControl: false, // Dinonaktifkan di awal agar posisi kustom L.control.zoom bisa diatur
+        attributionControl: false,
+        layers: [
+            narrativeLayerMasjid,
+            narrativeLayerKerajaan,
+            narrativeLayerPelabuhan,
+            narrativeLayerJalurSitus,
+            narrativeLayerKota,
+            narrativeLayerWilayahKekuasaan
+        ]
     }).setView([-2.548926, 118.014863], 5); // Default Indonesia
+
+    narrativeMap.setMinZoom(3);
+    narrativeMap.setMaxZoom(15);
 
     // Tambahkan Basemap OpenStreetMap (100% Bebas API Key & Tanpa Watermark)
     narrativeTileLayer = L.tileLayer(OSM_TILE_URL, {
@@ -183,7 +207,56 @@ function initNarrativeMap() {
         attribution: OSM_ATTRIBUTION
     }).addTo(narrativeMap);
 
+    // 1. Filter Kontrol Layer Overlay (seperti di mode bebas)
+    const narrativeBaseLayers = {};
+    const narrativeOverlays = {
+        "Situs Masjid": narrativeLayerMasjid,
+        "Pusat Kesultanan/Kerajaan": narrativeLayerKerajaan,
+        "Pelabuhan/Bandar Transaksi": narrativeLayerPelabuhan,
+        "Jalur Dakwah/Perdagangan": narrativeLayerJalurSitus,
+        "Wilayah Kekuasaan Kesultanan": narrativeLayerWilayahKekuasaan,
+        "kota": narrativeLayerKota
+    };
+
+    narrativeLayerControl = L.control.layers(narrativeBaseLayers, narrativeOverlays, {
+        position: 'topleft',
+        collapsed: true
+    }).addTo(narrativeMap);
+
+    // 2. Tombol Zoom (+/-) di topleft tepat di bawah panel layer
+    narrativeZoomControl = L.control.zoom({ position: 'topleft' }).addTo(narrativeMap);
+
+    // 3. MiniMap di bottomleft (seperti di mode bebas)
+    const narrativeLayerMini = L.tileLayer(OSM_TILE_URL, {
+        minZoom: 0,
+        maxZoom: 13,
+        attribution: false
+    });
+
+    const narrativeOpsiMinimap = {
+        position: 'bottomleft',
+        width: 150,
+        height: 150,
+        collapsedWidth: 24,
+        collapsedHeight: 24,
+        zoomLevelOffset: -4,
+        toggleDisplay: true,
+        autoToggleDisplay: true
+    };
+
+    narrativeMiniMap = new L.Control.MiniMap(narrativeLayerMini, narrativeOpsiMinimap).addTo(narrativeMap);
+
+    // Ekspor variabel ke window agar dapat diakses modul lain
     window.narrativeMap = narrativeMap;
+    window.narrativeMiniMap = narrativeMiniMap;
+    window.narrativeLayerControl = narrativeLayerControl;
+    window.narrativeZoomControl = narrativeZoomControl;
+    window.narrativeLayerMasjid = narrativeLayerMasjid;
+    window.narrativeLayerKerajaan = narrativeLayerKerajaan;
+    window.narrativeLayerPelabuhan = narrativeLayerPelabuhan;
+    window.narrativeLayerKota = narrativeLayerKota;
+    window.narrativeLayerJalurSitus = narrativeLayerJalurSitus;
+    window.narrativeLayerWilayahKekuasaan = narrativeLayerWilayahKekuasaan;
 }
 
 window.addEventListener('themeChanged', function (e) {

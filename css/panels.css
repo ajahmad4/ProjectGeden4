@@ -80,12 +80,13 @@
 /* Active State Card (Dipicu oleh aktifkanCard() di loader.js) */
 .location-card-active {
     background: var(--bg-active) !important;
-    border-color: var(--border-active) !important;
-    box-shadow: 0 8px 20px rgba(31, 75, 58, 0.12) !important;
+    border-color: var(--card-era-color, var(--border-active)) !important;
+    border-left: 5.5px solid var(--card-era-color, var(--accent-primary)) !important;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14) !important;
 }
 
 .location-card-active .material-symbols-outlined {
-    color: var(--accent-primary, #10b981);
+    color: var(--card-era-color, var(--accent-primary, #10b981));
 }
 
 /* =========================================================================

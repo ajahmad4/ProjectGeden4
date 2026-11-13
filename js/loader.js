@@ -64,33 +64,45 @@ inisialisasiData();
 
 function buatCardHTML(objek) {
     const iconName = typeof getMaterialIcon === 'function' ? getMaterialIcon(objek.kategori) : 'place';
-    const namaEra = eraMap[objek.era] || '';
+    const eraObj = (typeof TIMELINE_ERAS !== 'undefined' && Array.isArray(TIMELINE_ERAS))
+        ? TIMELINE_ERAS.find(e => e.id === objek.era)
+        : null;
+    const eraColorRgb = eraObj ? eraObj.colorRgb : '100, 116, 139';
+    const isNusantara = eraObj && eraObj.region === 'nusantara';
+    const iconRegion = isNusantara ? '⛵' : '🌍';
+    const namaEra = eraObj ? (eraObj.name || objek.era) : (eraMap[objek.era] || '');
 
     return `
         <div
             id="card-${objek.id}"
             onclick="eksekusiNavigasiLokal('${objek.id}')"
-            class="w-full flex items-center gap-2.5 px-2.5 py-2.5 bg-input hover:bg-page border border-border-panel rounded-2xl transition-all duration-300 cursor-pointer group">
+            data-era="${objek.era || ''}"
+            style="border-color: rgba(${eraColorRgb}, 0.35); border-left: 4.5px solid rgb(${eraColorRgb}); --card-era-color: rgb(${eraColorRgb});"
+            class="location-card-item w-full flex items-center gap-2.5 px-2.5 py-2.5 bg-input hover:bg-page border rounded-2xl transition-all duration-300 cursor-pointer group shadow-sm hover:shadow-md">
 
-            <div class="w-9 h-9 flex-shrink-0 rounded-full bg-active text-title flex items-center justify-center transition-transform duration-200 group-hover:scale-105">
+            <div class="w-9 h-9 flex-shrink-0 rounded-full flex items-center justify-center transition-transform duration-200 group-hover:scale-105"
+                 style="background-color: rgba(${eraColorRgb}, 0.12); color: rgb(${eraColorRgb});">
                 <span class="material-symbols-outlined text-[18px]">${iconName}</span>
             </div>
 
             <div class="flex-1 min-w-0">
-                <p class="font-medium text-[13px] text-primary truncate group-hover:text-title transition-colors">
+                <p class="font-semibold text-[13px] text-primary truncate group-hover:text-title transition-colors">
                     ${objek.nama || ''}
                 </p>
                 <div class="flex items-center gap-1.5 mt-0.5">
-                    <span class="text-[10px] text-muted">
+                    <span class="text-[10px] text-muted font-mono">
                         ${objek.tahun ? objek.tahun + ' M' : (objek.periode || '-')}
                     </span>
-                    <span class="text-[9px] px-1.5 py-0.2 rounded bg-badge text-muted-alt border border-border-light truncate max-w-[110px]">
-                        ${namaEra}
+                    <span class="text-[9px] font-semibold px-2 py-0.5 rounded-full border truncate max-w-[135px] flex items-center gap-1"
+                          style="color: rgb(${eraColorRgb}); background: rgba(${eraColorRgb}, 0.08); border-color: rgba(${eraColorRgb}, 0.3);">
+                        <span class="text-[10px] leading-none">${iconRegion}</span>
+                        <span class="truncate">${namaEra}</span>
                     </span>
                 </div>
             </div>
 
-            <span class="material-symbols-outlined text-muted-alt text-[16px] transition-transform duration-200 group-hover:translate-x-1">
+            <span class="material-symbols-outlined text-[16px] transition-transform duration-200 group-hover:translate-x-1"
+                  style="color: rgba(${eraColorRgb}, 0.7);">
                 arrow_forward_ios
             </span>
         </div>`;
@@ -100,13 +112,14 @@ function buatCardHTML(objek) {
 // 3. FILTER KATEGORI UI
 // ==========================================
 
-function renderCategoryFilterUI(eraId) {
+function renderCategoryFilterUI(eraIds) {
     const container = document.getElementById('category-filter-container');
     const chipsContainer = document.getElementById('category-chips');
     const countLabel = document.getElementById('category-filter-count');
     if (!container || !chipsContainer || typeof dataObjekAtlas === 'undefined') return;
 
-    const objekDiEra = dataObjekAtlas.filter(oa => oa.era === eraId);
+    const idList = Array.isArray(eraIds) ? eraIds : [eraIds].filter(Boolean);
+    const objekDiEra = dataObjekAtlas.filter(oa => idList.includes(oa.era));
     if (objekDiEra.length === 0) {
         container.classList.add('hidden');
         return;
@@ -188,11 +201,13 @@ function muatLokasiAplikasi() {
     for (const key in activeMarkers) delete activeMarkers[key];
 
     const currentYear = (typeof timeline !== 'undefined' && timeline.currentYear) ? timeline.currentYear : 570;
-    const eraAktif = (typeof getCurrentEra === 'function') ? getCurrentEra(currentYear) : null;
-    if (!eraAktif || typeof dataObjekAtlas === 'undefined') return;
+    const activeEras = (typeof getActiveEras === 'function') ? getActiveEras(currentYear) : (typeof getCurrentEra === 'function' ? [getCurrentEra(currentYear)].filter(Boolean) : []);
+    if (activeEras.length === 0 || typeof dataObjekAtlas === 'undefined') return;
+
+    const activeEraIds = activeEras.map(e => e.id);
 
     // Perbarui chips filter kategori
-    renderCategoryFilterUI(eraAktif.id);
+    renderCategoryFilterUI(activeEraIds);
 
     // Filter berdasarkan kategori dan keyword pencarian
     const searchInput = document.getElementById("search-input");
@@ -204,7 +219,7 @@ function muatLokasiAplikasi() {
     dataObjekAtlas
         .filter(objek => {
             if (keyword === "") {
-                if (objek.era !== eraAktif.id) return false;
+                if (!activeEraIds.includes(objek.era)) return false;
             }
             if (currentCategoryFilter !== 'all' && (objek.kategori || 'umum') !== currentCategoryFilter) return false;
             if (keyword !== "") {
@@ -237,13 +252,14 @@ function muatLokasiAplikasi() {
 
                     marker.on("click", function () {
                         map.flyTo(dataTitik.koordinat, 12, { animate: true, duration: 1.5 });
-                        const eraAktif = (typeof getCurrentEra === 'function') ? getCurrentEra(timeline.currentYear) : null;
+                        const currentActiveEras = (typeof getActiveEras === 'function') ? getActiveEras(timeline.currentYear) : [];
+                        const currentActiveIds = currentActiveEras.map(e => e.id);
                         let objekTerkait = null;
 
                         // 1. Prioritaskan objek di era aktif yang menggunakan marker ini
-                        if (eraAktif && typeof dataObjekAtlas !== 'undefined') {
+                        if (currentActiveIds.length > 0 && typeof dataObjekAtlas !== 'undefined') {
                             objekTerkait = dataObjekAtlas.find(oa =>
-                                oa.era === eraAktif.id &&
+                                currentActiveIds.includes(oa.era) &&
                                 oa.relasi && oa.relasi.markers && oa.relasi.markers.includes(markerId)
                             );
                         }
@@ -445,6 +461,8 @@ function showDetail(objek) {
     const detailContent = document.getElementById("detail-content");
     if (!detailPanel) return;
 
+    document.body.classList.add("detail-panel-open");
+
     if (detailPanel.classList.contains("hidden")) {
         detailPanel.classList.remove("hidden");
 
@@ -469,6 +487,8 @@ function tutupDetailPanel() {
     if (typeof tutupSubMateriView === 'function') {
         tutupSubMateriView();
     }
+
+    document.body.classList.remove("detail-panel-open");
 
     const detailPanel = document.getElementById('detail-panel');
 
@@ -612,7 +632,12 @@ function switchAppMode(mode) {
         }
 
         if (typeof narrativeMap !== 'undefined' && narrativeMap) {
-            setTimeout(() => narrativeMap.invalidateSize(), 200);
+            setTimeout(() => {
+                narrativeMap.invalidateSize();
+                if (typeof narrativeMiniMap !== 'undefined' && narrativeMiniMap && narrativeMiniMap._miniMap) {
+                    narrativeMiniMap._miniMap.invalidateSize();
+                }
+            }, 200);
         }
     }
 }
@@ -686,10 +711,11 @@ function renderJalurDanWilayah(tahunAktif) {
                 activePolylines[jalur.id] = polyline;
 
                 polyline.on('click', function () {
-                    const eraAktif = typeof getCurrentEra === 'function' ? getCurrentEra(tahunAktif) : null;
-                    if (!eraAktif || typeof dataObjekAtlas === 'undefined') return;
+                    const activeEras = typeof getActiveEras === 'function' ? getActiveEras(tahunAktif) : (typeof getCurrentEra === 'function' ? [getCurrentEra(tahunAktif)].filter(Boolean) : []);
+                    const activeIds = activeEras.map(e => e.id);
+                    if (activeIds.length === 0 || typeof dataObjekAtlas === 'undefined') return;
                     const objekTerkait = dataObjekAtlas.find(oa =>
-                        oa.era === eraAktif.id &&
+                        activeIds.includes(oa.era) &&
                         oa.relasi && oa.relasi.jalur && oa.relasi.jalur.includes(jalur.id)
                     );
                     if (objekTerkait) {
@@ -724,10 +750,11 @@ function renderJalurDanWilayah(tahunAktif) {
                 activePolygons[wilayah.id] = polygon;
 
                 polygon.on('click', function () {
-                    const eraAktif = typeof getCurrentEra === 'function' ? getCurrentEra(tahunAktif) : null;
-                    if (!eraAktif || typeof dataObjekAtlas === 'undefined') return;
+                    const activeEras = typeof getActiveEras === 'function' ? getActiveEras(tahunAktif) : (typeof getCurrentEra === 'function' ? [getCurrentEra(tahunAktif)].filter(Boolean) : []);
+                    const activeIds = activeEras.map(e => e.id);
+                    if (activeIds.length === 0 || typeof dataObjekAtlas === 'undefined') return;
                     const objekTerkait = dataObjekAtlas.find(oa =>
-                        oa.era === eraAktif.id &&
+                        activeIds.includes(oa.era) &&
                         oa.relasi && oa.relasi.wilayah && oa.relasi.wilayah.includes(wilayah.id)
                     );
                     if (objekTerkait) {
@@ -748,11 +775,11 @@ function updateEraHeader(tahunAktif) {
     const container = document.getElementById("era-header");
     if (!container) return;
 
-    const eraAktif = typeof getCurrentEra === 'function' ? getCurrentEra(tahunAktif) : null;
+    const activeEras = typeof getActiveEras === 'function' ? getActiveEras(tahunAktif) : (typeof getCurrentEra === 'function' ? [getCurrentEra(tahunAktif)].filter(Boolean) : []);
 
     container.className = "era-header";
 
-    if (!eraAktif) {
+    if (activeEras.length === 0) {
         container.style.borderLeftColor = "var(--border-light)";
         container.innerHTML = `
             <h3>Era Aktif</h3>
@@ -760,16 +787,43 @@ function updateEraHeader(tahunAktif) {
         return;
     }
 
-    container.style.borderLeftColor = `rgb(${eraAktif.colorRgb})`;
-    container.innerHTML = `
-        <h3>Era Aktif</h3>
-        <div class="era-item">
-            <strong>${eraAktif.name || eraAktif.nama}</strong>
-            <span>${eraAktif.start}–${eraAktif.end} M</span>
-        </div>`;
+    if (activeEras.length === 1) {
+        const era = activeEras[0];
+        container.style.borderLeftColor = `rgb(${era.colorRgb})`;
+        container.innerHTML = `
+            <h3>Era Aktif</h3>
+            <div class="era-item">
+                <strong>${era.name || era.nama}</strong>
+                <span>${era.start}–${era.end} M</span>
+            </div>`;
+    } else {
+        container.style.borderLeftColor = `rgb(${activeEras[0].colorRgb})`;
+        container.innerHTML = `
+            <div class="flex items-center justify-between pb-1 mb-1.5 border-b border-border-light">
+                <h3 class="text-[12px] font-bold text-title m-0">Era Aktif (Dual-Track)</h3>
+                <span class="text-[9px] font-mono px-1.5 py-0.5 rounded bg-badge text-muted">Paralel</span>
+            </div>
+            <div class="flex flex-col gap-1.5">
+                ${activeEras.map(era => {
+                    const isNusantara = era.region === 'nusantara';
+                    const iconRegion = isNusantara ? '⛵ Nusantara' : '🌍 Dunia Islam';
+                    return `
+                        <div class="p-2 rounded-xl border text-left transition-all" style="background-color: var(--bg-badge); border-color: var(--border-light); border-left: 3px solid rgb(${era.colorRgb});">
+                            <span class="text-[9px] uppercase font-bold tracking-wider block mb-0.5" style="color: rgb(${era.colorRgb});">${iconRegion}</span>
+                            <strong class="text-[12px] block leading-snug text-title">${era.name || era.nama}</strong>
+                            <span class="text-[10px] text-muted">${era.start}–${era.end} M</span>
+                        </div>
+                    `;
+                }).join('')}
+            </div>`;
+    }
 }
 
 function getCurrentEra(tahunAktif) {
+    if (typeof getActiveEras === 'function') {
+        const active = getActiveEras(tahunAktif);
+        return active.length > 0 ? active[0] : null;
+    }
     if (typeof TIMELINE_ERAS === 'undefined' || !Array.isArray(TIMELINE_ERAS)) return null;
     return TIMELINE_ERAS.find((era, index) => {
         if (index === TIMELINE_ERAS.length - 1) {
@@ -791,6 +845,7 @@ function ubahTahunAktif(delta) {
 }
 
 function resetMapViewState() {
+    document.body.classList.remove("detail-panel-open");
     const detailPanel = document.getElementById('detail-panel');
     if (detailPanel) {
         detailPanel.classList.add('hidden');
@@ -810,6 +865,9 @@ function resetMapViewState() {
     if (isCurriculum && window.narrativeMap) {
         window.narrativeMap.setView([-2.548926, 118.014863], 5);
         window.narrativeMap.invalidateSize();
+        if (typeof narrativeMiniMap !== 'undefined' && narrativeMiniMap && narrativeMiniMap._miniMap) {
+            narrativeMiniMap._miniMap.invalidateSize();
+        }
     } else if (typeof map !== 'undefined' && map) {
         map.flyTo([1.0, 115.0], 5, {
             animate: true,

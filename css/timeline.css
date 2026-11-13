@@ -198,31 +198,66 @@
     align-items: flex-start;
     padding-top: 0px;
     box-sizing: border-box;
+    background-color: rgba(var(--era-color-rgb, 120, 120, 120), 0.22);
+    border-right: 1.5px dashed rgba(var(--era-color-rgb, 120, 120, 120), 0.5);
+}
+
+/* --- DUAL-TRACK OVERLAY MODEL (KANVAS DUNIA 100% + PITA NUSANTARA OVERLAY BAWAH) --- */
+.era-block.era-lane-full,
+.era-block.era-lane-top {
+    top: 0;
+    bottom: 0;
+    height: 100%;
+    align-items: flex-start;
+    padding-top: 2px;
+    z-index: 1;
+}
+
+.era-block.era-lane-bottom {
+    top: auto;
+    bottom: 0;
+    height: 48%;
+    align-items: center;
+    z-index: 3;
+    border-top: 2px solid rgba(var(--era-color-rgb), 0.85) !important;
+    border-right: 1.5px dashed rgba(var(--era-color-rgb), 0.85) !important;
+    background-color: rgba(var(--era-color-rgb), 0.40) !important;
+    box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.15);
+    backdrop-filter: blur(2px);
+}
+
+.era-block.era-lane-bottom .era-badge {
+    padding: 1.5px 8px;
+    font-size: 8.5px;
+    line-height: 1.3;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+    background: var(--bg-page);
+    border: 1.5px solid rgba(var(--era-color-rgb), 0.8);
 }
 
 .era-block.era-pra-islam {
-    background-color: rgba(160, 160, 160, 0.22);
-    border-right: 1.5px dashed rgba(180, 180, 180, 0.5);
+    background-color: rgba(120, 125, 135, 0.22);
+    border-right: 1.5px dashed rgba(120, 125, 135, 0.5);
 }
 
 .era-block.era-kenabian {
-    background-color: rgba(46, 184, 46, 0.25);
-    border-right: 1.5px dashed rgba(72, 209, 72, 0.5);
+    background-color: rgba(22, 163, 74, 0.25);
+    border-right: 1.5px dashed rgba(22, 163, 74, 0.5);
 }
 
 .era-block.era-rashidun {
-    background-color: rgba(30, 144, 255, 0.22);
-    border-right: 1.5px dashed rgba(65, 105, 225, 0.5);
+    background-color: rgba(2, 132, 199, 0.22);
+    border-right: 1.5px dashed rgba(2, 132, 199, 0.5);
 }
 
 .era-block.era-umayyah {
-    background-color: rgba(220, 53, 69, 0.25);
-    border-right: 1.5px dashed rgba(240, 80, 95, 0.5);
+    background-color: rgba(220, 38, 38, 0.25);
+    border-right: 1.5px dashed rgba(220, 38, 38, 0.5);
 }
 
 .era-block.era-abbasiyah {
-    background-color: rgba(255, 152, 0, 0.25);
-    border-right: 1.5px dashed rgba(255, 164, 38, 0.5);
+    background-color: rgba(234, 88, 12, 0.25);
+    border-right: 1.5px dashed rgba(234, 88, 12, 0.5);
 }
 
 .era-block.era-pasca-abbasiyah {
@@ -230,29 +265,30 @@
     border-right: 1.5px dashed rgba(140, 210, 140, 0.5);
 }
 
+.era-block.era-imperium-dunia {
+    background-color: rgba(99, 102, 241, 0.25);
+    border-right: 1.5px dashed rgba(99, 102, 241, 0.6);
+}
+
 .era-block.era-penyebaran-nusantara {
-    background-color: rgba(60, 179, 113, 0.25);
-    border-right: 1.5px dashed rgba(80, 200, 130, 0.5);
+    background-color: rgba(13, 148, 136, 0.42) !important;
+    border-right: 1.5px dashed rgba(13, 148, 136, 0.8) !important;
 }
 
 .era-block.era-kesultanan {
-    background-color: rgba(230, 180, 50, 0.25);
-    border-right: 1.5px dashed rgba(240, 195, 75, 0.5);
+    background-color: rgba(217, 119, 6, 0.42) !important;
+    border-right: 1.5px dashed rgba(217, 119, 6, 0.8) !important;
 }
 
-.era-block.era-imperium-dunia {
-    background-color: rgba(32, 178, 170, 0.22);
-    border-right: 1.5px dashed rgba(40, 200, 190, 0.5);
-}
-
-.era-block.era-kemunduran {
-    background-color: rgba(185, 105, 45, 0.22);
-    border-right: 1.5px dashed rgba(200, 120, 60, 0.5);
+.era-block.era-kemunduran,
+.era-block.era-kemunduran-penjajahan {
+    background-color: rgba(146, 64, 14, 0.25);
+    border-right: 1.5px dashed rgba(146, 64, 14, 0.5);
 }
 
 .era-block.era-modern {
-    background-color: rgba(90, 160, 220, 0.22);
-    border-right: 1.5px dashed rgba(110, 180, 240, 0.5);
+    background-color: rgba(30, 64, 175, 0.22);
+    border-right: 1.5px dashed rgba(30, 64, 175, 0.5);
 }
 
 .era-label-container {
@@ -278,13 +314,12 @@
     border: 1.5px solid rgba(var(--era-color-rgb, 80, 80, 80), 0.4);
 }
 
-/* --- ERA SHORTCUT LEGEND (Poin-Poin Navigasi Cepat) --- */
+/* --- ERA SHORTCUT LEGEND (Poin-Poin Navigasi Cepat & Kontrol Zoom) --- */
+/* State 1: Default (Panel kanan tidak ada / tertutup: merapat ke ujung kanan) */
 #timeline-legend {
     position: fixed;
     bottom: 78px;
-    /* Di atas timeline footer */
-    right: 360px;
-    /* Digeser agak ke tengah agar tidak tertutup panel detail (320px + 16px) */
+    right: 20px;
     z-index: 200;
     display: flex;
     gap: 6px;
@@ -296,7 +331,105 @@
     border: 1px solid var(--border-light);
     border-radius: 20px;
     box-shadow: 0 4px 14px rgba(0, 0, 0, 0.1);
-    transition: left 0.35s cubic-bezier(0.4, 0, 0.2, 1), right 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+    transition: right 0.35s cubic-bezier(0.4, 0, 0.2, 1), left 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* State 2: Ketika panel detail kanan muncul di layar desktop */
+@media (min-width: 769px) {
+    body.detail-panel-open #timeline-legend,
+    body:has(#detail-panel:not(.hidden):not(.detail-panel-expanded)) #timeline-legend {
+        right: 408px; /* 380px lebar panel + 16px margin kanan + 12px jarak aman */
+    }
+}
+
+@media (min-width: 769px) and (max-width: 1024px) {
+    body.detail-panel-open #timeline-legend,
+    body:has(#detail-panel:not(.hidden):not(.detail-panel-expanded)) #timeline-legend {
+        right: 368px; /* 340px lebar panel + 16px margin kanan + 12px jarak aman */
+    }
+}
+
+/* Kontrol Zoom Timeline (+ / -) seperti pada kontrol peta */
+.timeline-zoom-controls {
+    display: inline-flex;
+    align-items: center;
+    background: var(--bg-panel-solid);
+    border: 1px solid var(--border-light);
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+    flex-shrink: 0;
+}
+
+.timeline-zoom-btn {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    background: transparent;
+    border: none;
+    color: var(--accent-primary);
+    cursor: pointer;
+    transition: all 0.15s ease;
+    padding: 0;
+    outline: none;
+    user-select: none;
+}
+
+.timeline-zoom-btn:first-child {
+    border-right: 1px solid var(--border-light);
+}
+
+.timeline-zoom-btn:hover {
+    background: var(--bg-hover);
+    color: var(--accent-orange-hover);
+}
+
+.timeline-zoom-btn:active {
+    background: var(--accent-orange);
+    color: #ffffff;
+    transform: scale(0.92);
+}
+
+.timeline-zoom-btn span {
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.timeline-zoom-btn::after {
+    content: attr(data-tooltip);
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--bg-tooltip);
+    color: var(--text-tooltip);
+    font-size: 10px;
+    font-weight: 600;
+    padding: 4px 9px;
+    border-radius: 8px;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.15s ease;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+    font-family: 'Inter', sans-serif;
+    z-index: 210;
+}
+
+.timeline-zoom-btn:hover::after {
+    opacity: 1;
+}
+
+.legend-divider {
+    width: 1px;
+    height: 14px;
+    background: var(--border-light);
+    margin: 0 2px;
+    flex-shrink: 0;
 }
 
 .legend-dot {
@@ -443,9 +576,11 @@
         left: 25% !important;
     }
 
-    body.submateri-expanded #timeline-legend {
-        right: auto !important;
-        left: calc(50% - 150px) !important;
+    /* State 3: Bergeser ke kiri di sebelah kiri panel materi lengkap (50% layar) */
+    body.submateri-expanded #timeline-legend,
+    body:has(#detail-panel.detail-panel-expanded) #timeline-legend {
+        left: auto !important;
+        right: calc(50% + 16px) !important;
     }
 }
 

@@ -88,8 +88,12 @@ function buildEraBackgrounds(container) {
         const width = rightX - leftX;
 
         if (width > 0) {
+            const calculatedLane = (typeof resolveEraLane === 'function')
+                ? resolveEraLane(era, TIMELINE_ERAS)
+                : (era.lane || 'full');
+
             const eraBlock = document.createElement('div');
-            eraBlock.className = `era-block ${era.id}`;
+            eraBlock.className = `era-block ${era.id} era-lane-${calculatedLane}`;
             eraBlock.style.left = `${leftX}px`;
             eraBlock.style.width = `${width}px`;
             eraBlock.style.setProperty("--era-color-rgb", era.colorRgb);
@@ -99,7 +103,10 @@ function buildEraBackgrounds(container) {
 
             const badge = document.createElement('span');
             badge.className = 'era-badge';
-            badge.innerText = era.name;
+            const iconPrefix = era.region === 'nusantara'
+                ? '⛵ '
+                : (calculatedLane === 'top' || era.region === 'global' ? '🌍 ' : '');
+            badge.innerText = iconPrefix + era.name;
 
             labelContainer.appendChild(badge);
             eraBlock.appendChild(labelContainer);
@@ -148,13 +155,61 @@ function buildLegend() {
 
     container.innerHTML = "";
 
+    // 1. Kontrol Zoom In (+) dan Zoom Out (-) seperti pada peta
+    const zoomGroup = document.createElement("div");
+    zoomGroup.className = "timeline-zoom-controls";
+
+    const zoomInBtn = document.createElement("button");
+    zoomInBtn.id = "timeline-zoom-in";
+    zoomInBtn.className = "timeline-zoom-btn";
+    zoomInBtn.setAttribute("data-tooltip", "Perbesar Skala (+)");
+    zoomInBtn.setAttribute("aria-label", "Zoom In Timeline");
+    zoomInBtn.title = "Perbesar Skala (+)";
+    zoomInBtn.innerHTML = `<span class="material-symbols-outlined">add</span>`;
+    zoomInBtn.addEventListener("click", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (typeof zoomTimeline === "function") {
+            const step = (typeof timeline !== 'undefined' && timeline.zoomStep) ? timeline.zoomStep : 0.25;
+            zoomTimeline(step);
+        }
+    });
+
+    const zoomOutBtn = document.createElement("button");
+    zoomOutBtn.id = "timeline-zoom-out";
+    zoomOutBtn.className = "timeline-zoom-btn";
+    zoomOutBtn.setAttribute("data-tooltip", "Perkecil Skala (−)");
+    zoomOutBtn.setAttribute("aria-label", "Zoom Out Timeline");
+    zoomOutBtn.title = "Perkecil Skala (−)";
+    zoomOutBtn.innerHTML = `<span class="material-symbols-outlined">remove</span>`;
+    zoomOutBtn.addEventListener("click", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (typeof zoomTimeline === "function") {
+            const step = (typeof timeline !== 'undefined' && timeline.zoomStep) ? timeline.zoomStep : 0.25;
+            zoomTimeline(-step);
+        }
+    });
+
+    zoomGroup.appendChild(zoomInBtn);
+    zoomGroup.appendChild(zoomOutBtn);
+    container.appendChild(zoomGroup);
+
+    // 2. Pemisah vertikal (divider)
+    const divider = document.createElement("div");
+    divider.className = "legend-divider";
+    container.appendChild(divider);
+
+    // 3. Titik-titik Shortcut Era
     const fragment = document.createDocumentFragment();
     TIMELINE_ERAS.forEach(era => {
         const dot = document.createElement("button");
         dot.className = "legend-dot";
-        dot.setAttribute("data-tooltip", era.name);
+        const prefix = era.region === 'nusantara' ? '[Nusantara] ' : (era.lane === 'top' ? '[Dunia] ' : '');
+        const tooltipText = `${prefix}${era.name} (${era.start}–${era.end} M)`;
+        dot.setAttribute("data-tooltip", tooltipText);
         dot.setAttribute("aria-label", "Pergi ke " + era.name);
-        dot.title = era.name;
+        dot.title = tooltipText;
         dot.style.setProperty("--dot-color", era.colorRgb);
 
         dot.addEventListener("click", () => {
