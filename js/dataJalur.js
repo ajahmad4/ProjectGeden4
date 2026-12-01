@@ -103,6 +103,20 @@ const dataJalur = [
     ],
     deskripsi: "Pergerakan 10.000 pasukan Muslim dari Madinah menuju Mekkah yang berakhir pada pembebasan kota tanpa pertumpahan darah."
   },
+  {
+    id: "j-ke-thaif",
+    nama: "Rute Perjalanan Dakwah ke Thaif",
+    tipe: "peristiwa",
+    tahunMulai: 619,
+    tahunSelesai: 619,
+    warna: "#E67E22",
+    koordinat: [
+      [21.4225, 39.8262], // Mekkah
+      [21.3549, 39.9840], // Arafah
+      [21.2703, 40.4158]  // Thaif
+    ],
+    deskripsi: "Perjalanan dakwah Nabi Muhammad SAW didampingi Zaid bin Haritsah menuju Thaif melintasi kawasan pegunungan."
+  },
 
   // ==========================================
   // 2. KHULAFAUR RASYIDIN, UMAYYAH & ABBASIYAH

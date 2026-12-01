@@ -34,7 +34,7 @@ function toggleNarrativePanel() {
 
         if (window.narrativeMap) {
             setTimeout(() => {
-                window.narrativeMap.invalidateSize();
+                window.narrativeMap.invalidateSize({ pan: false });
                 if (window.narrativeMiniMap && window.narrativeMiniMap._miniMap) {
                     window.narrativeMiniMap._miniMap.invalidateSize();
                 }
@@ -47,7 +47,7 @@ function toggleNarrativePanel() {
 
         if (window.narrativeMap) {
             setTimeout(() => {
-                window.narrativeMap.invalidateSize();
+                window.narrativeMap.invalidateSize({ pan: false });
                 if (window.narrativeMiniMap && window.narrativeMiniMap._miniMap) {
                     window.narrativeMiniMap._miniMap.invalidateSize();
                 }
@@ -332,15 +332,8 @@ function loadActiveSubMateri() {
             </div>
         </div>
 
-        <hr class="my-1" style="border-color: var(--border-light);">
-
         <!-- 3. URAIAN LENGKAP KONTEN PEMBELAJARAN SKI -->
-        <div class="space-y-2 pt-1 text-xs md:text-sm leading-relaxed text-secondary text-justify">
-            ${sub.konten || '<p>Materi sedang dalam proses penyusunan modul.</p>'}
-        </div>
-
-        <!-- 4. QUICK LINKS: ENTITAS SPASIAL TERKAIT DI PETA -->
-        ${renderCurriculumQuickLinks(sub)}
+        ${renderCurriculumContent(sub)}
     `;
 
     // 4. Sinkronisasi Spasial Peta (Leaflet)
@@ -348,10 +341,254 @@ function loadActiveSubMateri() {
 }
 
 // ==========================================
-// 6. SINKRONISASI PETA DENGAN RELASI MATERI
+// 6. RENDER KONTEN & SINKRONISASI PETA DENGAN RELASI MATERI (MAKRO & MIKRO)
 // ==========================================
-function sinkronisasiPetaKurikulum(sub) {
+
+function renderCurriculumSectionPills(rel, sIdx = null) {
+    if (!rel) return '';
+    const items = [];
+
+    // 1. Titik Lokasi
+    if (Array.isArray(rel.markers) && typeof markerMap !== 'undefined') {
+        rel.markers.forEach(mId => {
+            const mData = markerMap[mId] || (typeof mId === 'string' ? markerMap[mId.toLowerCase()] : null);
+            if (mData) {
+                const icon = typeof getMaterialIcon === 'function' ? getMaterialIcon(mData.kategori || 'kota') : 'place';
+                items.push({
+                    type: 'marker',
+                    id: mId,
+                    label: mData.nama,
+                    icon: icon,
+                    badgeStyle: 'border-emerald-500/30 text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20'
+                });
+            }
+        });
+    }
+
+    // 2. Jalur
+    if (Array.isArray(rel.jalur) && typeof jalurMap !== 'undefined') {
+        rel.jalur.forEach(jId => {
+            const jData = jalurMap[jId] || (typeof jId === 'string' ? jalurMap[jId.toLowerCase()] : null);
+            if (jData) {
+                items.push({
+                    type: 'jalur',
+                    id: jId,
+                    label: jData.nama,
+                    icon: 'route',
+                    badgeStyle: 'border-amber-500/30 text-amber-400 bg-amber-500/10 hover:bg-amber-500/20'
+                });
+            }
+        });
+    }
+
+    // 3. Wilayah
+    if (Array.isArray(rel.wilayah) && typeof wilayahMap !== 'undefined') {
+        rel.wilayah.forEach(wId => {
+            const wData = wilayahMap[wId] || (typeof wId === 'string' ? wilayahMap[wId.toLowerCase()] : null);
+            if (wData) {
+                items.push({
+                    type: 'wilayah',
+                    id: wId,
+                    label: wData.nama,
+                    icon: 'flag',
+                    badgeStyle: 'border-orange-500/30 text-orange-400 bg-orange-500/10 hover:bg-orange-500/20'
+                });
+            }
+        });
+    }
+
+    if (items.length === 0) return '';
+
+    const clickFn = sIdx !== null ? `focusSectionAndEntity(${sIdx}, ` : `focusNarrativeEntity(`;
+
+    return `
+        <div class="pt-1.5 flex flex-wrap items-center gap-1.5">
+            <span class="text-[10px] text-muted font-medium flex items-center gap-0.5 mr-0.5">
+                <span class="material-symbols-outlined text-[13px] text-emerald-400">explore</span>
+                <span>Relasi Peta:</span>
+            </span>
+            ${items.map(item => `
+                <button type="button" onclick="${clickFn}'${item.type}', '${item.id}')"
+                    class="px-2 py-0.5 rounded-md text-[11px] font-medium border flex items-center gap-1 transition-all cursor-pointer shadow-sm hover:scale-105 ${item.badgeStyle}"
+                    title="Fokuskan peta ke: ${item.label}">
+                    <span class="material-symbols-outlined text-[12px]">${item.icon}</span>
+                    <span>${item.label}</span>
+                </button>
+            `).join('')}
+        </div>
+    `;
+}
+
+function renderCurriculumContent(sub) {
+    if (Array.isArray(sub.sections) && sub.sections.length > 0) {
+        return `
+            <div id="narrative-sections-container" class="space-y-6 pt-1">
+                ${sub.sections.map((sec, sIdx) => {
+                    const rel = sec.relasiPeta || {};
+                    const hasMapRelasi = (
+                        (Array.isArray(rel.markers) && rel.markers.length > 0) ||
+                        (Array.isArray(rel.jalur) && rel.jalur.length > 0) ||
+                        (Array.isArray(rel.wilayah) && rel.wilayah.length > 0)
+                    );
+
+                    return `
+                        <div id="curriculum-section-${sIdx}" class="curriculum-sub-section space-y-2 pt-1">
+                            <div class="flex items-start justify-between gap-2.5">
+                                <h4 class="font-bold text-title text-sm md:text-base leading-snug flex-1">
+                                    ${sec.heading || `Poin ${sIdx + 1}`}
+                                </h4>
+                                ${hasMapRelasi ? `
+                                    <button 
+                                        type="button" 
+                                        onclick="focusCurriculumSectionPeta(${sIdx})" 
+                                        class="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 transition-all cursor-pointer shadow-sm hover:scale-105"
+                                        title="Fokuskan peta ke lokasi pembahasan poin ini">
+                                        <span class="material-symbols-outlined text-[13px]">location_on</span>
+                                        <span>Peta</span>
+                                    </button>
+                                ` : ''}
+                            </div>
+                            
+                            <div class="text-xs md:text-sm leading-relaxed text-secondary text-justify space-y-2">
+                                ${sec.konten || ''}
+                            </div>
+
+                            ${renderCurriculumSectionPills(rel, sIdx)}
+                        </div>
+                    `;
+                }).join('')}
+            </div>
+        `;
+    }
+
+    return `
+        <div class="space-y-3 pt-1 text-xs md:text-sm leading-relaxed text-secondary text-justify">
+            <div>
+                ${sub.konten || '<p>Materi sedang dalam proses penyusunan modul.</p>'}
+            </div>
+            ${renderCurriculumSectionPills(sub.relasiPeta, null)}
+        </div>
+    `;
+}
+
+function getCurriculumOffsetLatLng(centerCoord, targetZoom) {
+    if (!window.narrativeMap) return centerCoord;
+    const isDesktop = window.innerWidth > 768;
+    const floatingPanel = document.getElementById('narrative-floating-panel');
+    const isPanelOpen = !floatingPanel || !floatingPanel.classList.contains('hidden');
+
+    if (!isDesktop || !isPanelOpen) {
+        return centerCoord;
+    }
+
+    const mapWidth = window.narrativeMap.getSize().x || window.innerWidth;
+    const shiftX = mapWidth * 0.25;
+
+    const targetPoint = window.narrativeMap.project(centerCoord, targetZoom);
+    const offsetPoint = L.point(targetPoint.x + shiftX, targetPoint.y);
+    return window.narrativeMap.unproject(offsetPoint, targetZoom);
+}
+
+function flyCurriculumTo(centerCoord, targetZoom, onComplete = null, duration = 2.0) {
     if (!window.narrativeMap) return;
+
+    // Pastikan ukuran viewport ter-update tanpa trigger pan bawaan Leaflet
+    window.narrativeMap.invalidateSize({ pan: false });
+
+    const offsetLatLng = getCurriculumOffsetLatLng(centerCoord, targetZoom);
+
+    // Bersihkan listener moveend sebelumnya jika masih ada proses navigasi yang belum selesai
+    if (window.narrativeMap._narrativeMoveEndHandler) {
+        window.narrativeMap.off('moveend', window.narrativeMap._narrativeMoveEndHandler);
+        window.narrativeMap._narrativeMoveEndHandler = null;
+    }
+
+    const currentCenter = window.narrativeMap.getCenter();
+    const currentZoom = window.narrativeMap.getZoom();
+    const isAlreadyThere = (
+        Math.abs(currentCenter.lat - offsetLatLng.lat) < 0.0001 &&
+        Math.abs(currentCenter.lng - offsetLatLng.lng) < 0.0001 &&
+        Math.abs(currentZoom - targetZoom) < 0.1
+    );
+
+    if (isAlreadyThere) {
+        if (typeof onComplete === 'function') {
+            onComplete();
+        }
+        return;
+    }
+
+    if (typeof onComplete === 'function') {
+        window.narrativeMap._narrativeMoveEndHandler = function () {
+            window.narrativeMap.off('moveend', window.narrativeMap._narrativeMoveEndHandler);
+            window.narrativeMap._narrativeMoveEndHandler = null;
+            onComplete();
+        };
+        window.narrativeMap.once('moveend', window.narrativeMap._narrativeMoveEndHandler);
+    }
+
+    window.narrativeMap.flyTo(offsetLatLng, targetZoom, {
+        animate: true,
+        duration: duration,
+        easeLinearity: 0.2
+    });
+}
+
+function focusCurriculumSectionPeta(sectionIndex) {
+    const chapter = getCurrentChapter();
+    if (!chapter || !chapter.subMateri) return;
+    const sub = chapter.subMateri[currentSubMateriIndex];
+    if (!sub || !Array.isArray(sub.sections) || !sub.sections[sectionIndex]) return;
+
+    const sec = sub.sections[sectionIndex];
+    const rel = sec.relasiPeta || {};
+    const hasRelasi = (
+        (Array.isArray(rel.markers) && rel.markers.length > 0) ||
+        (Array.isArray(rel.jalur) && rel.jalur.length > 0) ||
+        (Array.isArray(rel.wilayah) && rel.wilayah.length > 0)
+    );
+
+    if (hasRelasi) {
+        sinkronisasiPetaKurikulum(sec, sub, true, false);
+    }
+}
+
+function focusSectionAndEntity(sectionIndex, type, id) {
+    const chapter = getCurrentChapter();
+    if (!chapter || !chapter.subMateri) return;
+    const sub = chapter.subMateri[currentSubMateriIndex];
+    if (!sub || !Array.isArray(sub.sections) || !sub.sections[sectionIndex]) return;
+
+    const sec = sub.sections[sectionIndex];
+
+    // Sinkronkan layer materi sub-sub-bab ke peta tanpa trigger flyTo ganda
+    sinkronisasiPetaKurikulum(sec, sub, true, true);
+
+    // Langsung fokuskan kamera secara presisi ke entitas target
+    focusNarrativeEntity(type, id);
+}
+
+window.getCurriculumOffsetLatLng = getCurriculumOffsetLatLng;
+window.flyCurriculumTo = flyCurriculumTo;
+window.focusCurriculumSectionPeta = focusCurriculumSectionPeta;
+window.focusSectionAndEntity = focusSectionAndEntity;
+
+function sinkronisasiPetaKurikulum(targetData, parentSub = null, isSectionLevel = false, skipFlyTo = false) {
+    if (!window.narrativeMap) return;
+
+    const sub = parentSub || targetData;
+    const relasi = targetData.relasiPeta || {};
+
+    const hasAnyRelasi = (
+        (Array.isArray(relasi.markers) && relasi.markers.length > 0) ||
+        (Array.isArray(relasi.jalur) && relasi.jalur.length > 0) ||
+        (Array.isArray(relasi.wilayah) && relasi.wilayah.length > 0)
+    );
+
+    // Jika level section tapi tidak memiliki relasi peta, pertahankan tampilan peta saat ini
+    if (isSectionLevel && !hasAnyRelasi) {
+        return;
+    }
 
     // Tutup popup aktif dari materi sebelumnya
     if (typeof window.narrativeMap.closePopup === 'function') {
@@ -376,7 +613,6 @@ function sinkronisasiPetaKurikulum(sub) {
     }
     narrativeMapMarkers = [];
 
-    const relasi = sub.relasiPeta || {};
     let markerUtama = null;
     const navBounds = L.latLngBounds();
     let hasPoint = false;
@@ -397,7 +633,7 @@ function sinkronisasiPetaKurikulum(sub) {
                         <strong class="text-xs" style="color:var(--text-title);">${wData.nama}</strong>
                         <p class="text-[10px] text-muted">${wData.deskripsi || ''}</p>
                     </div>
-                `);
+                `, { autoPan: false });
                 polygon._curriculumEntity = { type: 'wilayah', id: wId, name: wData.nama };
 
                 if (typeof narrativeLayerWilayahKekuasaan !== 'undefined') {
@@ -432,7 +668,7 @@ function sinkronisasiPetaKurikulum(sub) {
                         <strong class="text-xs" style="color:var(--text-title);">${jData.nama}</strong>
                         <p class="text-[10px] text-muted">${jData.deskripsi || ''}</p>
                     </div>
-                `);
+                `, { autoPan: false });
                 polyline._curriculumEntity = { type: 'jalur', id: jId, name: jData.nama };
 
                 if (typeof narrativeLayerJalurSitus !== 'undefined') {
@@ -466,10 +702,14 @@ function sinkronisasiPetaKurikulum(sub) {
                     ? buatIkonSejarah(kategori)
                     : new L.Icon.Default();
 
+                const popupHeader = isSectionLevel && targetData.heading
+                    ? `${sub.nomor || ''} · ${targetData.heading}`
+                    : `${sub.nomor || ''} ${sub.judul || ''}`;
+
                 const marker = L.marker(mData.koordinat, { icon: markerIcon });
                 marker.bindPopup(`
                     <div class="p-1 min-w-[140px]">
-                        <span class="text-[9px] uppercase font-bold block" style="color:var(--accent-orange);">${sub.nomor || ''} ${sub.judul}</span>
+                        <span class="text-[9px] uppercase font-bold block" style="color:var(--accent-orange);">${popupHeader}</span>
                         <strong class="text-xs block" style="color:var(--text-title);">${mData.nama}</strong>
                     </div>
                 `, { autoPan: false });
@@ -505,43 +745,27 @@ function sinkronisasiPetaKurikulum(sub) {
         });
     }
 
-    // 4. Navigasi Kamera Halus (FlyTo dengan Kompensasi 25% Sisi Kiri Layar)
-    if (hasPoint) {
-        window.narrativeMap.invalidateSize();
-
+    // 4. Navigasi Kamera Halus (FlyTo dengan Kompensasi 25% Sisi Kiri Layar & Zoom Mendalam)
+    if (hasPoint && !skipFlyTo) {
         const sw = navBounds.getSouthWest();
         const ne = navBounds.getNorthEast();
         const isSinglePoint = (sw.lat === ne.lat && sw.lng === ne.lng);
 
         let centerCoord = isSinglePoint ? sw : navBounds.getCenter();
-        let targetZoom = isSinglePoint ? 8 : 7;
+        let targetZoom = isSinglePoint ? (isSectionLevel ? 14 : 12) : 7;
 
         if (!isSinglePoint) {
             const calculatedZoom = window.narrativeMap.getBoundsZoom(navBounds, false, [60, 60]);
-            targetZoom = Math.min(Math.max(calculatedZoom, 5), 11);
+            targetZoom = Math.min(Math.max(calculatedZoom, isSectionLevel ? 7 : 6), isSectionLevel ? 14 : 11);
         }
 
-        const isDesktop = window.innerWidth > 768;
-        const floatingPanel = document.getElementById('narrative-floating-panel');
-        const isPanelOpen = !floatingPanel || !floatingPanel.classList.contains('hidden');
+        const onArrival = (isSinglePoint && markerUtama) ? () => {
+            if (typeof markerUtama.openPopup === 'function') {
+                markerUtama.openPopup();
+            }
+        } : null;
 
-        const mapWidth = window.narrativeMap.getSize().x || window.innerWidth;
-        const shiftX = (isDesktop && isPanelOpen) ? (mapWidth * 0.25) : 0;
-
-        const targetPoint = window.narrativeMap.project(centerCoord, targetZoom);
-        const offsetPoint = L.point(targetPoint.x + shiftX, targetPoint.y);
-        const offsetLatLng = window.narrativeMap.unproject(offsetPoint, targetZoom);
-
-        if (window.narrativeMap._narrativePopupHandler) {
-            window.narrativeMap.off('moveend', window.narrativeMap._narrativePopupHandler);
-            window.narrativeMap._narrativePopupHandler = null;
-        }
-
-        window.narrativeMap.flyTo(offsetLatLng, targetZoom, {
-            animate: true,
-            duration: 1.4,
-            easeLinearity: 0.25
-        });
+        flyCurriculumTo(centerCoord, targetZoom, onArrival, isSectionLevel ? 2.0 : 2.4);
     }
 }
 
@@ -622,9 +846,15 @@ function renderCurriculumWelcomeState() {
             if (layer && typeof layer.remove === 'function') layer.remove();
         });
         narrativeMapMarkers = [];
-        // Reset pandangan kamera peta ke ikhtisar luas dunia Islam
+        // Reset pandangan kamera peta ke ikhtisar luas Jazirah Arab dengan kompensasi panel kanan 25%
         try {
-            window.narrativeMap.setView([23.0, 48.0], 4);
+            window.narrativeMap.invalidateSize({ pan: false });
+            const defaultCenter = [23.5, 44.5];
+            const defaultZoom = 5;
+            const offsetLatLng = (typeof getCurriculumOffsetLatLng === 'function')
+                ? getCurriculumOffsetLatLng(defaultCenter, defaultZoom)
+                : defaultCenter;
+            window.narrativeMap.setView(offsetLatLng, defaultZoom);
         } catch (e) {
             console.warn("Reset peta kurikulum:", e);
         }
@@ -841,60 +1071,81 @@ function renderEmptyCurriculumPlaceholder(kelasVal) {
 // 8. QUICK LINKS & NAVIGASI SPASIAL INTERAKTIF
 // ==========================================
 function renderCurriculumQuickLinks(sub) {
-    const relasi = sub.relasiPeta || {};
     const items = [];
+    const addedKeys = new Set();
 
-    // 1. Titik Lokasi
-    if (Array.isArray(relasi.markers) && typeof markerMap !== 'undefined') {
-        relasi.markers.forEach(mId => {
-            const mData = markerMap[mId] || (typeof mId === 'string' ? markerMap[mId.toLowerCase()] : null);
-            if (mData) {
-                const icon = typeof getMaterialIcon === 'function' ? getMaterialIcon(mData.kategori || 'kota') : 'place';
-                items.push({
-                    type: 'marker',
-                    id: mId,
-                    label: mData.nama,
-                    category: 'Titik Lokasi',
-                    icon: icon,
-                    badgeStyle: 'border-emerald-500/40 text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20'
-                });
+    // Kumpulkan seluruh relasi dari level sub-materi (makro) dan setiap sections (mikro)
+    const relasiList = [sub.relasiPeta || {}];
+    if (Array.isArray(sub.sections)) {
+        sub.sections.forEach(sec => {
+            if (sec && sec.relasiPeta) {
+                relasiList.push(sec.relasiPeta);
             }
         });
     }
 
-    // 2. Jalur Dakwah / Rute
-    if (Array.isArray(relasi.jalur) && typeof jalurMap !== 'undefined') {
-        relasi.jalur.forEach(jId => {
-            const jData = jalurMap[jId] || (typeof jId === 'string' ? jalurMap[jId.toLowerCase()] : null);
-            if (jData) {
-                items.push({
-                    type: 'jalur',
-                    id: jId,
-                    label: jData.nama,
-                    category: 'Rute Jalur',
-                    icon: 'route',
-                    badgeStyle: 'border-amber-500/40 text-amber-400 bg-amber-500/10 hover:bg-amber-500/20'
-                });
-            }
-        });
-    }
+    relasiList.forEach(rel => {
+        // 1. Titik Lokasi
+        if (Array.isArray(rel.markers) && typeof markerMap !== 'undefined') {
+            rel.markers.forEach(mId => {
+                const key = `marker-${mId}`;
+                if (addedKeys.has(key)) return;
+                const mData = markerMap[mId] || (typeof mId === 'string' ? markerMap[mId.toLowerCase()] : null);
+                if (mData) {
+                    addedKeys.add(key);
+                    const icon = typeof getMaterialIcon === 'function' ? getMaterialIcon(mData.kategori || 'kota') : 'place';
+                    items.push({
+                        type: 'marker',
+                        id: mId,
+                        label: mData.nama,
+                        category: 'Titik Lokasi',
+                        icon: icon,
+                        badgeStyle: 'border-emerald-500/40 text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20'
+                    });
+                }
+            });
+        }
 
-    // 3. Wilayah Kekuasaan
-    if (Array.isArray(relasi.wilayah) && typeof wilayahMap !== 'undefined') {
-        relasi.wilayah.forEach(wId => {
-            const wData = wilayahMap[wId] || (typeof wId === 'string' ? wilayahMap[wId.toLowerCase()] : null);
-            if (wData) {
-                items.push({
-                    type: 'wilayah',
-                    id: wId,
-                    label: wData.nama,
-                    category: 'Wilayah Kekuasaan',
-                    icon: 'flag',
-                    badgeStyle: 'border-orange-500/40 text-orange-400 bg-orange-500/10 hover:bg-orange-500/20'
-                });
-            }
-        });
-    }
+        // 2. Jalur Dakwah / Rute
+        if (Array.isArray(rel.jalur) && typeof jalurMap !== 'undefined') {
+            rel.jalur.forEach(jId => {
+                const key = `jalur-${jId}`;
+                if (addedKeys.has(key)) return;
+                const jData = jalurMap[jId] || (typeof jId === 'string' ? jalurMap[jId.toLowerCase()] : null);
+                if (jData) {
+                    addedKeys.add(key);
+                    items.push({
+                        type: 'jalur',
+                        id: jId,
+                        label: jData.nama,
+                        category: 'Rute Jalur',
+                        icon: 'route',
+                        badgeStyle: 'border-amber-500/40 text-amber-400 bg-amber-500/10 hover:bg-amber-500/20'
+                    });
+                }
+            });
+        }
+
+        // 3. Wilayah Kekuasaan
+        if (Array.isArray(rel.wilayah) && typeof wilayahMap !== 'undefined') {
+            rel.wilayah.forEach(wId => {
+                const key = `wilayah-${wId}`;
+                if (addedKeys.has(key)) return;
+                const wData = wilayahMap[wId] || (typeof wId === 'string' ? wilayahMap[wId.toLowerCase()] : null);
+                if (wData) {
+                    addedKeys.add(key);
+                    items.push({
+                        type: 'wilayah',
+                        id: wId,
+                        label: wData.nama,
+                        category: 'Wilayah Kekuasaan',
+                        icon: 'flag',
+                        badgeStyle: 'border-orange-500/40 text-orange-400 bg-orange-500/10 hover:bg-orange-500/20'
+                    });
+                }
+            });
+        }
+    });
 
     if (items.length === 0) return '';
 
@@ -946,51 +1197,26 @@ function focusNarrativeEntity(type, id) {
     checkAndAddGroup(typeof narrativeLayerJalurSitus !== 'undefined' ? narrativeLayerJalurSitus : null);
     checkAndAddGroup(typeof narrativeLayerWilayahKekuasaan !== 'undefined' ? narrativeLayerWilayahKekuasaan : null);
 
-    const isDesktop = window.innerWidth > 768;
-    const floatingPanel = document.getElementById('narrative-floating-panel');
-    const isPanelOpen = !floatingPanel || !floatingPanel.classList.contains('hidden');
-    const mapWidth = window.narrativeMap.getSize().x || window.innerWidth;
-    const shiftX = (isDesktop && isPanelOpen) ? (mapWidth * 0.25) : 0;
+    const openTargetPopup = () => {
+        if (typeof targetLayer.openPopup === 'function') {
+            targetLayer.openPopup();
+        }
+    };
 
     if (type === 'marker' && typeof targetLayer.getLatLng === 'function') {
         const coord = targetLayer.getLatLng();
-        const targetZoom = Math.max(window.narrativeMap.getZoom(), 8);
-        const targetPoint = window.narrativeMap.project(coord, targetZoom);
-        const offsetPoint = L.point(targetPoint.x + shiftX, targetPoint.y);
-        const offsetLatLng = window.narrativeMap.unproject(offsetPoint, targetZoom);
-
-        window.narrativeMap.flyTo(offsetLatLng, targetZoom, {
-            animate: true,
-            duration: 1.2,
-            easeLinearity: 0.25
-        });
-
-        setTimeout(() => {
-            if (typeof targetLayer.openPopup === 'function') {
-                targetLayer.openPopup();
-            }
-        }, 500);
+        const targetZoom = 14;
+        flyCurriculumTo(coord, targetZoom, openTargetPopup, 2.0);
 
     } else if ((type === 'jalur' || type === 'wilayah') && typeof targetLayer.getBounds === 'function') {
         const bounds = targetLayer.getBounds();
         const centerCoord = bounds.getCenter();
-        const targetZoom = Math.min(Math.max(window.narrativeMap.getBoundsZoom(bounds, false, [60, 60]), 5), 9);
+        const boundsZoom = window.narrativeMap.getBoundsZoom(bounds, false, [60, 60]);
+        const targetZoom = (type === 'jalur')
+            ? Math.min(Math.max(boundsZoom, 6), 13)
+            : Math.min(Math.max(boundsZoom, 5), 11);
 
-        const targetPoint = window.narrativeMap.project(centerCoord, targetZoom);
-        const offsetPoint = L.point(targetPoint.x + shiftX, targetPoint.y);
-        const offsetLatLng = window.narrativeMap.unproject(offsetPoint, targetZoom);
-
-        window.narrativeMap.flyTo(offsetLatLng, targetZoom, {
-            animate: true,
-            duration: 1.2,
-            easeLinearity: 0.25
-        });
-
-        setTimeout(() => {
-            if (typeof targetLayer.openPopup === 'function') {
-                targetLayer.openPopup();
-            }
-        }, 500);
+        flyCurriculumTo(centerCoord, targetZoom, openTargetPopup, 2.2);
     }
 }
 

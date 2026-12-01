@@ -58,6 +58,54 @@ const dataMarker = [
     nama: "Bukit Uhud", 
     koordinat: [24.5034, 39.6117] 
   },
+  {
+    id: "m-thaif",
+    nama: "Kota Thaif",
+    kategori: "kota",
+    koordinat: [21.2703, 40.4158]
+  },
+  {
+    id: "m-darul-arqam",
+    nama: "Darul Arqam (Pusat Dakwah Rahasia)",
+    kategori: "kota",
+    koordinat: [21.4228, 39.8268]
+  },
+  {
+    id: "m-bukit-shafa",
+    nama: "Bukit Shafa (Lokasi Dakwah Terbuka)",
+    kategori: "kota",
+    koordinat: [21.4233, 39.8275]
+  },
+  {
+    id: "m-gua-tsur",
+    nama: "Gua Tsur (Jabal Tsur)",
+    kategori: "kota",
+    koordinat: [21.3789, 39.8492]
+  },
+  {
+    id: "m-quba",
+    nama: "Masjid Quba",
+    kategori: "masjid",
+    koordinat: [24.4394, 39.6172]
+  },
+  {
+    id: "m-pasar-ukaz",
+    nama: "Pasar Ukaz",
+    kategori: "pelabuhan",
+    koordinat: [21.4920, 40.6475]
+  },
+  {
+    id: "m-khandaq",
+    nama: "Situs Parit Khandaq (Tujuh Masjid)",
+    kategori: "militer",
+    koordinat: [24.4750, 39.5980]
+  },
+  {
+    id: "m-sanaa",
+    nama: "Sana'a (Yaman Kuno)",
+    kategori: "kota",
+    koordinat: [15.3694, 44.1910]
+  },
 
   // ==========================================
   // 2. TIMUR TENGAH, SYAM & PERSIA

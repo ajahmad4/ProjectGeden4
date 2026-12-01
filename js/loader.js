@@ -863,8 +863,15 @@ function resetMapViewState() {
     const isCurriculum = modeSelect && modeSelect.value === 'CURRICULUM';
 
     if (isCurriculum && window.narrativeMap) {
-        window.narrativeMap.setView([-2.548926, 118.014863], 5);
-        window.narrativeMap.invalidateSize();
+        if (typeof renderCurriculumWelcomeState === 'function') {
+            renderCurriculumWelcomeState();
+        } else {
+            const defaultOffset = (typeof getCurriculumOffsetLatLng === 'function')
+                ? getCurriculumOffsetLatLng([23.5, 44.5], 5)
+                : [23.5, 44.5];
+            window.narrativeMap.setView(defaultOffset, 5);
+        }
+        window.narrativeMap.invalidateSize({ pan: false });
         if (typeof narrativeMiniMap !== 'undefined' && narrativeMiniMap && narrativeMiniMap._miniMap) {
             narrativeMiniMap._miniMap.invalidateSize();
         }

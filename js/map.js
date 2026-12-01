@@ -196,7 +196,7 @@ function initNarrativeMap() {
             narrativeLayerKota,
             narrativeLayerWilayahKekuasaan
         ]
-    }).setView([-2.548926, 118.014863], 5); // Default Indonesia
+    }).setView([23.5, 44.5], 5); // Default Jazirah Arab
 
     narrativeMap.setMinZoom(3);
     narrativeMap.setMaxZoom(15);

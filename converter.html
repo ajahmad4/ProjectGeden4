@@ -639,13 +639,37 @@
                                         </span>
                                     </div>
 
-                                    <!-- RELASI SPASIAL -->
+                                    <!-- RELASI SPASIAL MAKRO -->
                                     <div class="flex flex-wrap items-center gap-1.5 text-[10px]">
-                                        <span class="text-slate-500">Relasi:</span>
+                                        <span class="text-slate-500 font-medium">Relasi Makro:</span>
                                         ${(sub.relasiPeta?.markers || []).map(m => `<span class="bg-cyan-950/60 text-cyan-300 border border-cyan-800/50 px-1.5 py-0.5 rounded font-mono">📍 ${m}</span>`).join('') || '<span class="text-slate-600">-</span>'}
                                         ${(sub.relasiPeta?.jalur || []).map(j => `<span class="bg-purple-950/60 text-purple-300 border border-purple-800/50 px-1.5 py-0.5 rounded font-mono">🗺️ ${j}</span>`).join('')}
                                         ${(sub.relasiPeta?.wilayah || []).map(w => `<span class="bg-orange-950/60 text-orange-300 border border-orange-800/50 px-1.5 py-0.5 rounded font-mono">🌐 ${w}</span>`).join('')}
                                     </div>
+
+                                    <!-- SUB-SUB-BAB (SECTIONS) JIKA ADA -->
+                                    ${Array.isArray(sub.sections) && sub.sections.length > 0 ? `
+                                        <div class="pt-2 border-t border-slate-800/60 space-y-2">
+                                            <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-400 flex items-center gap-1">
+                                                <span class="material-symbols-outlined text-[13px]">format_list_bulleted</span>
+                                                <span>${sub.sections.length} Poin Pembahasan (Sub-Sub-Bab):</span>
+                                            </span>
+                                            <div class="space-y-1.5 pl-1">
+                                                ${sub.sections.map((sec, sIdx) => `
+                                                    <div class="p-2 rounded bg-slate-950/80 border border-slate-800/80 text-[11px] space-y-1">
+                                                        <div class="font-semibold text-slate-200">${sec.heading || `Poin ${sIdx + 1}`}</div>
+                                                        <div class="flex flex-wrap items-center gap-1 text-[10px]">
+                                                            <span class="text-slate-500">Relasi Mikro:</span>
+                                                            ${(sec.relasiPeta?.markers || []).map(m => `<span class="bg-cyan-950/60 text-cyan-300 border border-cyan-800/50 px-1.5 py-0.5 rounded font-mono">📍 ${m}</span>`).join('') || ''}
+                                                            ${(sec.relasiPeta?.jalur || []).map(j => `<span class="bg-purple-950/60 text-purple-300 border border-purple-800/50 px-1.5 py-0.5 rounded font-mono">🗺️ ${j}</span>`).join('')}
+                                                            ${(sec.relasiPeta?.wilayah || []).map(w => `<span class="bg-orange-950/60 text-orange-300 border border-orange-800/50 px-1.5 py-0.5 rounded font-mono">🌐 ${w}</span>`).join('')}
+                                                            ${(!sec.relasiPeta?.markers?.length && !sec.relasiPeta?.jalur?.length && !sec.relasiPeta?.wilayah?.length) ? '<span class="text-slate-600">-</span>' : ''}
+                                                        </div>
+                                                    </div>
+                                                `).join('')}
+                                            </div>
+                                        </div>
+                                    ` : ''}
 
                                     <!-- GALERI COUNT & COLLAPSE KONTEN -->
                                     <div class="flex items-center justify-between pt-1 border-t border-slate-800/60 text-[10px] text-slate-500">
@@ -653,7 +677,7 @@
                                         <details class="cursor-pointer">
                                             <summary class="text-emerald-400 hover:underline">Lihat Cuplikan Konten HTML</summary>
                                             <div class="mt-2 p-2.5 bg-slate-950 rounded text-slate-300 font-mono text-[10px] max-h-32 overflow-y-auto custom-scrollbar border border-slate-800">
-                                                ${escapeHtml(sub.konten || '(Tidak ada uraian materi)')}
+                                                ${escapeHtml(Array.isArray(sub.sections) && sub.sections.length > 0 ? sub.sections.map(s => `${s.heading}:\n${s.konten}`).join('\n\n') : (sub.konten || '(Tidak ada uraian materi)'))}
                                             </div>
                                         </details>
                                     </div>

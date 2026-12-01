@@ -68,8 +68,8 @@ function exportCurrentDatabaseToExcel() {
             const galUrls = (sub.galeri || []).map(g => g.url).join(" | ");
             const galCaptions = (sub.galeri || []).map(g => g.caption).join(" | ");
 
-            rowsKurikulum.push({
-                kelas: chap.kelas || "12",
+            const baseRow = {
+                kelas: chap.kelas || "7",
                 namaKelas: chap.namaKelas || (Number(chap.kelas) <= 9 ? `Kelas ${chap.kelas} MTs` : `Kelas ${chap.kelas} MA`),
                 bab: chap.bab || 1,
                 judulBab: chap.judulBab || "",
@@ -85,9 +85,36 @@ function exportCurrentDatabaseToExcel() {
                 relasi_jalur: relJalur,
                 relasi_wilayah: relWilayah,
                 galeri_urls: galUrls,
-                galeri_captions: galCaptions,
-                konten_html: sub.konten || ""
-            });
+                galeri_captions: galCaptions
+            };
+
+            if (Array.isArray(sub.sections) && sub.sections.length > 0) {
+                sub.sections.forEach(sec => {
+                    const secRelMarkers = (sec.relasiPeta && sec.relasiPeta.markers) ? sec.relasiPeta.markers.join(", ") : "";
+                    const secRelJalur = (sec.relasiPeta && sec.relasiPeta.jalur) ? sec.relasiPeta.jalur.join(", ") : "";
+                    const secRelWilayah = (sec.relasiPeta && sec.relasiPeta.wilayah) ? sec.relasiPeta.wilayah.join(", ") : "";
+
+                    rowsKurikulum.push({
+                        ...baseRow,
+                        sub_sub_bab_heading: sec.heading || "",
+                        sub_sub_bab_konten: sec.konten || "",
+                        sub_sub_bab_markers: secRelMarkers,
+                        sub_sub_bab_jalur: secRelJalur,
+                        sub_sub_bab_wilayah: secRelWilayah,
+                        konten_html: ""
+                    });
+                });
+            } else {
+                rowsKurikulum.push({
+                    ...baseRow,
+                    sub_sub_bab_heading: "",
+                    sub_sub_bab_konten: "",
+                    sub_sub_bab_markers: "",
+                    sub_sub_bab_jalur: "",
+                    sub_sub_bab_wilayah: "",
+                    konten_html: sub.konten || ""
+                });
+            }
         });
     });
 
@@ -190,61 +217,76 @@ function downloadExcelTemplate() {
             kelas: "7",
             namaKelas: "Kelas 7 MTs",
             bab: 1,
-            judulBab: "Bab 1: Dakwah Nabi Muhammad SAW di Mekkah & Madinah",
-            deskripsiBab: "Kerasulan Nabi Muhammad SAW, ketabahan dakwah, peristiwa Hijrah, dan pembangunan peradaban Madinah.",
+            judulBab: "Bab 1: Nabi Muhammad SAW Periode Makkah",
+            deskripsiBab: "Kerasulan Nabi Muhammad SAW, kondisi masyarakat Jahiliyah, dakwah sirriyah dan jahriyyah, serta ketabahan para sahabat.",
             id_sub_materi: "materi-7-1-1",
             nomor_sub_materi: "1.1",
-            judul_sub_materi: "Kondisi Masyarakat Jahiliyah & Wahyu Pertama di Gua Hira",
-            metadata_wilayah: "Mekkah & Jabal Nur, Jazirah Arab",
-            metadata_periode: "570 – 610 M",
-            metadata_fokus: "Kondisi Moral Bangsa Arab & Turunnya Wahyu Pertama",
-            metadata_tokoh: "Nabi Muhammad SAW, Sayyidah Khadijah, Waraqah bin Naufal",
-            relasi_markers: "m-mekkah, m-gua-hira",
+            judul_sub_materi: "Kondisi Masyarakat Arab Pra-Islam",
+            metadata_wilayah: "Mekkah, Hijaz, Jazirah Arab",
+            metadata_periode: "Pra-Islam – 610 M",
+            metadata_fokus: "Kondisi Sosial Budaya, Ekonomi, dan Agama Bangsa Arab",
+            metadata_tokoh: "Bangsa Arab Quraisy, Kaum Badui",
+            relasi_markers: "m-mekkah, m-kabah",
             relasi_jalur: "",
             relasi_wilayah: "",
             galeri_urls: "assets/images/era-pra-islam/kelahiran-nabi-1.jpg",
             galeri_captions: "Kawasan Kota Suci Mekkah al-Mukarramah",
-            konten_html: "<p>Sebelum datangnya risalah Islam, bangsa Arab hidup dalam kemunduran moral...</p>"
+            sub_sub_bab_heading: "A. Kondisi Sosial Budaya Bangsa Arab Pra-Islam",
+            sub_sub_bab_konten: "<p>Sebelum datangnya Islam, masyarakat Arab dikenal dengan sebutan masyarakat <strong>Jahiliyah</strong>...</p>",
+            sub_sub_bab_markers: "m-kabah, m-pasar-ukaz",
+            sub_sub_bab_jalur: "",
+            sub_sub_bab_wilayah: "",
+            konten_html: ""
         },
         {
-            kelas: "12",
-            namaKelas: "Kelas 12 MA",
+            kelas: "7",
+            namaKelas: "Kelas 7 MTs",
             bab: 1,
-            judulBab: "Bab 1: Masuknya Islam di Nusantara",
-            deskripsiBab: "Analisis jalur perdagangan maritim, teori masuknya Islam, serta bukti arkeologis kuno.",
-            id_sub_materi: "materi-12-1-1",
+            judulBab: "Bab 1: Nabi Muhammad SAW Periode Makkah",
+            deskripsiBab: "Kerasulan Nabi Muhammad SAW, kondisi masyarakat Jahiliyah, dakwah sirriyah dan jahriyyah, serta ketabahan para sahabat.",
+            id_sub_materi: "materi-7-1-1",
             nomor_sub_materi: "1.1",
-            judul_sub_materi: "Teori-Teori Masuknya Islam ke Nusantara",
-            metadata_wilayah: "Pesisir Sumatera & Selat Malaka",
-            metadata_periode: "Abad ke-7 – 13 M",
-            metadata_fokus: "Teori Makkah, Gujarat, Persia, & China",
-            metadata_tokoh: "Buya Hamka, Snouck Hurgronje, J. Pijnappel",
-            relasi_markers: "m-barus",
-            relasi_jalur: "j-jalur-awal-arab",
+            judul_sub_materi: "Kondisi Masyarakat Arab Pra-Islam",
+            metadata_wilayah: "Mekkah, Hijaz, Jazirah Arab",
+            metadata_periode: "Pra-Islam – 610 M",
+            metadata_fokus: "Kondisi Sosial Budaya, Ekonomi, dan Agama Bangsa Arab",
+            metadata_tokoh: "Bangsa Arab Quraisy, Kaum Badui",
+            relasi_markers: "m-mekkah, m-kabah",
+            relasi_jalur: "",
             relasi_wilayah: "",
-            galeri_urls: "assets/images/era-umayyah/jalur-arab-1.jpg | assets/images/era-umayyah/jalur-arab-2.jpg",
-            galeri_captions: "Peta Rute Dagang Arab - Nusantara | Makam Papan Tinggi Barus",
-            konten_html: "<p>Dicetuskan oleh <strong>Buya Hamka</strong> dan didukung para sejarawan...</p>"
+            galeri_urls: "assets/images/era-pra-islam/kelahiran-nabi-1.jpg",
+            galeri_captions: "Kawasan Kota Suci Mekkah al-Mukarramah",
+            sub_sub_bab_heading: "B. Kepercayaan dan Agama Bangsa Arab Pra-Islam",
+            sub_sub_bab_konten: "<p>Pada awalnya masyarakat Makkah memeluk agama Tauhid peninggalan Nabi Ibrahim AS...</p>",
+            sub_sub_bab_markers: "m-kabah",
+            sub_sub_bab_jalur: "",
+            sub_sub_bab_wilayah: "",
+            konten_html: ""
         },
         {
-            kelas: "12",
-            namaKelas: "Kelas 12 MA",
+            kelas: "7",
+            namaKelas: "Kelas 7 MTs",
             bab: 1,
-            judulBab: "Bab 1: Masuknya Islam di Nusantara",
-            deskripsiBab: "Analisis jalur perdagangan maritim, teori masuknya Islam, serta bukti arkeologis kuno.",
-            id_sub_materi: "materi-12-1-2",
+            judulBab: "Bab 1: Nabi Muhammad SAW Periode Makkah",
+            deskripsiBab: "Kerasulan Nabi Muhammad SAW, kondisi masyarakat Jahiliyah, dakwah sirriyah dan jahriyyah, serta ketabahan para sahabat.",
+            id_sub_materi: "materi-7-1-2",
             nomor_sub_materi: "1.2",
-            judul_sub_materi: "Bandar Niaga Barus & Bukti Arkeologis Awal",
-            metadata_wilayah: "Barus, Tapanuli Tengah",
-            metadata_periode: "Abad ke-7 – 10 M",
-            metadata_fokus: "Kapur Barus & Permukiman Muslim",
-            metadata_tokoh: "Syekh Rukunuddin",
-            relasi_markers: "m-barus",
-            relasi_jalur: "j-jalur-awal-arab",
+            judul_sub_materi: "Kerasulan dan Wahyu Pertama di Gua Hira",
+            metadata_wilayah: "Gua Hira, Jabal Nur, Makkah",
+            metadata_periode: "610 M",
+            metadata_fokus: "Tahannuts dan Turunnya QS. Al-'Alaq 1-5",
+            metadata_tokoh: "Nabi Muhammad SAW, Malaikat Jibril, Khadijah binti Khuwailid, Waraqah bin Naufal",
+            relasi_markers: "m-gua-hira",
+            relasi_jalur: "",
             relasi_wilayah: "",
-            galeri_urls: "assets/images/era-umayyah/jalur-arab-2.jpg",
-            galeri_captions: "Kompleks Makam Mahligai Barus",
-            konten_html: "<p>Barus dikenal dalam peta kuno Claudius Ptolemaeus sejak abad ke-2 M...</p>"
+            galeri_urls: "assets/images/era-pra-islam/gua-hira-1.jpg",
+            galeri_captions: "Jabal Nur dan Puncak Gua Hira",
+            sub_sub_bab_heading: "",
+            sub_sub_bab_konten: "",
+            sub_sub_bab_markers: "",
+            sub_sub_bab_jalur: "",
+            sub_sub_bab_wilayah: "",
+            konten_html: "<p>Ketika mendekati usia 40 tahun, Nabi Muhammad SAW sering bertahannuts di Gua Hira...</p>"
         }
     ];
 
@@ -394,12 +436,12 @@ function processExcelFile(file, callback) {
 // 4. PARSER SPESIFIK TIAP SHEET
 // ==========================================
 
-// Parse Kurikulum (Mengelompokkan baris ke struktur Kelas -> Bab -> Sub-Materi)
+// Parse Kurikulum (Mengelompokkan baris ke struktur Kelas -> Bab -> Sub-Materi -> Sections/Sub-Sub-Bab)
 function parseSheetKurikulum(rows) {
     const mapChapters = {};
 
     rows.forEach((row, idx) => {
-        const kelas = String(row.kelas || '12').trim();
+        const kelas = String(row.kelas || '7').trim();
         const babNum = Number(row.bab || 1);
         const chapKey = `ski-${kelas}-bab-${babNum}`;
 
@@ -411,48 +453,101 @@ function parseSheetKurikulum(rows) {
                 bab: babNum,
                 judulBab: String(row.judulBab || `Bab ${babNum}`).trim(),
                 deskripsiBab: String(row.deskripsiBab || '').trim(),
-                subMateri: []
+                subMateriMap: {}
             };
         }
 
-        // Parse Sub-Materi
-        const subId = String(row.id_sub_materi || `materi-${kelas}-${babNum}-${mapChapters[chapKey].subMateri.length + 1}`).trim();
-        const subNomor = String(row.nomor_sub_materi || `${babNum}.${mapChapters[chapKey].subMateri.length + 1}`).trim();
-        const subJudul = String(row.judul_sub_materi || `Sub-Materi ${subNomor}`).trim();
+        const chap = mapChapters[chapKey];
+        const subId = String(row.id_sub_materi || `materi-${kelas}-${babNum}-${Object.keys(chap.subMateriMap).length + 1}`).trim();
 
-        const markers = row.relasi_markers ? String(row.relasi_markers).split(',').map(s => s.trim()).filter(Boolean) : [];
-        const jalur = row.relasi_jalur ? String(row.relasi_jalur).split(',').map(s => s.trim()).filter(Boolean) : [];
-        const wilayah = row.relasi_wilayah ? String(row.relasi_wilayah).split(',').map(s => s.trim()).filter(Boolean) : [];
+        if (!chap.subMateriMap[subId]) {
+            const subNomor = String(row.nomor_sub_materi || `${babNum}.${Object.keys(chap.subMateriMap).length + 1}`).trim();
+            const subJudul = String(row.judul_sub_materi || `Sub-Materi ${subNomor}`).trim();
 
-        // Parse Galeri
-        const urls = row.galeri_urls ? String(row.galeri_urls).split('|').map(s => s.trim()).filter(Boolean) : [];
-        const captions = row.galeri_captions ? String(row.galeri_captions).split('|').map(s => s.trim()) : [];
-        const galeri = urls.map((u, i) => ({
-            url: u,
-            caption: captions[i] || subJudul
-        }));
+            const markers = row.relasi_markers ? String(row.relasi_markers).split(',').map(s => s.trim()).filter(Boolean) : [];
+            const jalur = row.relasi_jalur ? String(row.relasi_jalur).split(',').map(s => s.trim()).filter(Boolean) : [];
+            const wilayah = row.relasi_wilayah ? String(row.relasi_wilayah).split(',').map(s => s.trim()).filter(Boolean) : [];
 
-        mapChapters[chapKey].subMateri.push({
-            id: subId,
-            nomor: subNomor,
-            judul: subJudul,
-            metadata: {
-                wilayah: String(row.metadata_wilayah || '').trim(),
-                periode: String(row.metadata_periode || '').trim(),
-                fokus: String(row.metadata_fokus || '').trim(),
-                tokoh: String(row.metadata_tokoh || '').trim()
-            },
-            relasiPeta: {
-                markers: markers,
-                jalur: jalur,
-                wilayah: wilayah
-            },
-            galeri: galeri,
-            konten: String(row.konten_html || '').trim()
-        });
+            // Parse Galeri
+            const urls = row.galeri_urls ? String(row.galeri_urls).split('|').map(s => s.trim()).filter(Boolean) : [];
+            const captions = row.galeri_captions ? String(row.galeri_captions).split('|').map(s => s.trim()) : [];
+            const galeri = urls.map((u, i) => ({
+                url: u,
+                caption: captions[i] || subJudul
+            }));
+
+            chap.subMateriMap[subId] = {
+                id: subId,
+                nomor: subNomor,
+                judul: subJudul,
+                metadata: {
+                    wilayah: String(row.metadata_wilayah || '').trim(),
+                    periode: String(row.metadata_periode || '').trim(),
+                    fokus: String(row.metadata_fokus || '').trim(),
+                    tokoh: String(row.metadata_tokoh || '').trim()
+                },
+                relasiPeta: {
+                    markers: markers,
+                    jalur: jalur,
+                    wilayah: wilayah
+                },
+                galeri: galeri,
+                sections: [],
+                konten: String(row.konten_html || '').trim()
+            };
+        }
+
+        const subObj = chap.subMateriMap[subId];
+
+        // 1. Cek apakah baris ini memuat sub-sub-bab (section)
+        const secHeading = String(row.sub_sub_bab_heading || row.section_heading || row.poin_heading || row.poin_judul || '').trim();
+        const secKonten = String(row.sub_sub_bab_konten || row.section_konten || row.poin_konten || '').trim();
+        const secMarkersStr = row.sub_sub_bab_markers || row.section_markers || row.poin_markers;
+        const secJalurStr = row.sub_sub_bab_jalur || row.section_jalur || row.poin_jalur;
+        const secWilayahStr = row.sub_sub_bab_wilayah || row.section_wilayah || row.poin_wilayah;
+
+        if (secHeading || secKonten || secMarkersStr || secJalurStr || secWilayahStr) {
+            const sMarkers = secMarkersStr ? String(secMarkersStr).split(',').map(s => s.trim()).filter(Boolean) : [];
+            const sJalur = secJalurStr ? String(secJalurStr).split(',').map(s => s.trim()).filter(Boolean) : [];
+            const sWilayah = secWilayahStr ? String(secWilayahStr).split(',').map(s => s.trim()).filter(Boolean) : [];
+
+            subObj.sections.push({
+                heading: secHeading,
+                konten: secKonten,
+                relasiPeta: {
+                    markers: sMarkers,
+                    jalur: sJalur,
+                    wilayah: sWilayah
+                }
+            });
+        }
+
+        // 2. Dukungan jika pengguna mengisi kolom raw sections_json
+        if (row.sections_json) {
+            try {
+                const parsedSec = typeof row.sections_json === 'string' ? JSON.parse(row.sections_json) : row.sections_json;
+                if (Array.isArray(parsedSec)) {
+                    subObj.sections.push(...parsedSec);
+                }
+            } catch (e) {
+                parsedData.logs.push(`Gagal membaca sections_json pada sub-materi '${subId}': ${e.message}`);
+            }
+        }
     });
 
-    return Object.values(mapChapters);
+    // Rapikan struktur: ubah subMateriMap menjadi array subMateri, bersihkan sections jika kosong
+    return Object.values(mapChapters).map(chap => {
+        const subMateriList = Object.values(chap.subMateriMap).map(sub => {
+            if (sub.sections.length === 0) {
+                delete sub.sections;
+            }
+            return sub;
+        });
+
+        delete chap.subMateriMap;
+        chap.subMateri = subMateriList;
+        return chap;
+    });
 }
 
 // Parse Objek Atlas
@@ -632,24 +727,53 @@ function validateIntegrity() {
     // Validasi Relasi pada Kurikulum
     parsedData.dataKurikulum.forEach(chap => {
         (chap.subMateri || []).forEach(sub => {
+            // 1. Validasi Relasi Makro di level Sub-Materi
             if (sub.relasiPeta && sub.relasiPeta.markers) {
                 sub.relasiPeta.markers.forEach(mId => {
                     if (!markerIds.has(mId)) {
-                        parsedData.logs.push(`[Kurikulum: ${sub.judul}] Merujuk Marker '${mId}' yang tidak ditemukan di sheet Markers.`);
+                        parsedData.logs.push(`[Kurikulum: ${sub.judul}] Merujuk Marker makro '${mId}' yang tidak ditemukan di sheet Markers.`);
                     }
                 });
             }
             if (sub.relasiPeta && sub.relasiPeta.jalur) {
                 sub.relasiPeta.jalur.forEach(jId => {
                     if (!jalurIds.has(jId)) {
-                        parsedData.logs.push(`[Kurikulum: ${sub.judul}] Merujuk Jalur '${jId}' yang tidak ditemukan di sheet Jalur.`);
+                        parsedData.logs.push(`[Kurikulum: ${sub.judul}] Merujuk Jalur makro '${jId}' yang tidak ditemukan di sheet Jalur.`);
                     }
                 });
             }
             if (sub.relasiPeta && sub.relasiPeta.wilayah) {
                 sub.relasiPeta.wilayah.forEach(wId => {
                     if (!wilayahIds.has(wId)) {
-                        parsedData.logs.push(`[Kurikulum: ${sub.judul}] Merujuk Wilayah '${wId}' yang tidak ditemukan di sheet Wilayah.`);
+                        parsedData.logs.push(`[Kurikulum: ${sub.judul}] Merujuk Wilayah makro '${wId}' yang tidak ditemukan di sheet Wilayah.`);
+                    }
+                });
+            }
+
+            // 2. Validasi Relasi Mikro di level Sub-Sub-Bab (Sections)
+            if (Array.isArray(sub.sections)) {
+                sub.sections.forEach((sec, sIdx) => {
+                    const secLabel = sec.heading || `Poin ${sIdx + 1}`;
+                    if (sec.relasiPeta && sec.relasiPeta.markers) {
+                        sec.relasiPeta.markers.forEach(mId => {
+                            if (!markerIds.has(mId)) {
+                                parsedData.logs.push(`[Kurikulum: ${sub.judul} -> ${secLabel}] Merujuk Marker mikro '${mId}' yang tidak ditemukan di sheet Markers.`);
+                            }
+                        });
+                    }
+                    if (sec.relasiPeta && sec.relasiPeta.jalur) {
+                        sec.relasiPeta.jalur.forEach(jId => {
+                            if (!jalurIds.has(jId)) {
+                                parsedData.logs.push(`[Kurikulum: ${sub.judul} -> ${secLabel}] Merujuk Jalur mikro '${jId}' yang tidak ditemukan di sheet Jalur.`);
+                            }
+                        });
+                    }
+                    if (sec.relasiPeta && sec.relasiPeta.wilayah) {
+                        sec.relasiPeta.wilayah.forEach(wId => {
+                            if (!wilayahIds.has(wId)) {
+                                parsedData.logs.push(`[Kurikulum: ${sub.judul} -> ${secLabel}] Merujuk Wilayah mikro '${wId}' yang tidak ditemukan di sheet Wilayah.`);
+                            }
+                        });
                     }
                 });
             }
@@ -662,7 +786,11 @@ function validateIntegrity() {
 // ==========================================
 
 function downloadJSFile(varName, filename, dataObj) {
-    const codeStr = `/**\n * GENERATED BY ATLAS SKI CONVERTER\n * Tanggal: ${new Date().toLocaleString('id-ID')}\n */\n\nconst ${varName} = ${JSON.stringify(dataObj, null, 2)};\n`;
+    let extraExport = "";
+    if (varName === "dataKurikulum") {
+        extraExport = `\nif (typeof window !== 'undefined') {\n    window.dataKurikulum = dataKurikulum;\n}\nif (typeof module !== 'undefined' && module.exports) {\n    module.exports = dataKurikulum;\n}\n`;
+    }
+    const codeStr = `/**\n * GENERATED BY ATLAS SKI CONVERTER\n * Tanggal: ${new Date().toLocaleString('id-ID')}\n */\n\nconst ${varName} = ${JSON.stringify(dataObj, null, 2)};\n${extraExport}`;
     const blob = new Blob([codeStr], { type: "text/javascript;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     
@@ -696,8 +824,9 @@ function downloadAllAsZip() {
     const zip = new JSZip();
     const dateStr = new Date().toLocaleString('id-ID');
     const header = `/**\n * GENERATED BY ATLAS SKI CONVERTER\n * Tanggal: ${dateStr}\n */\n\n`;
+    const kurikulumExportTail = `\n\nif (typeof window !== 'undefined') {\n    window.dataKurikulum = dataKurikulum;\n}\nif (typeof module !== 'undefined' && module.exports) {\n    module.exports = dataKurikulum;\n}\n`;
 
-    zip.file("datakurikulum.js", `${header}const dataKurikulum = ${JSON.stringify(parsedData.dataKurikulum, null, 2)};\n`);
+    zip.file("datakurikulum.js", `${header}const dataKurikulum = ${JSON.stringify(parsedData.dataKurikulum, null, 2)};${kurikulumExportTail}`);
     zip.file("dataObjekAtlas.js", `${header}const dataObjekAtlas = ${JSON.stringify(parsedData.dataObjekAtlas, null, 2)};\n`);
     zip.file("dataMarker.js", `${header}const dataMarker = ${JSON.stringify(parsedData.dataMarker, null, 2)};\n`);
     zip.file("dataJalur.js", `${header}const dataJalur = ${JSON.stringify(parsedData.dataJalur, null, 2)};\n`);
@@ -718,7 +847,11 @@ function downloadAllAsZip() {
 // Salin Kode ke Clipboard
 function copyCodeToClipboard(varName) {
     let dataObj = parsedData[varName] || [];
-    const codeStr = `const ${varName} = ${JSON.stringify(dataObj, null, 2)};`;
+    let extraExport = "";
+    if (varName === "dataKurikulum") {
+        extraExport = `\n\nif (typeof window !== 'undefined') {\n    window.dataKurikulum = dataKurikulum;\n}\nif (typeof module !== 'undefined' && module.exports) {\n    module.exports = dataKurikulum;\n}`;
+    }
+    const codeStr = `const ${varName} = ${JSON.stringify(dataObj, null, 2)};${extraExport}`;
     navigator.clipboard.writeText(codeStr).then(() => {
         alert(`Kode ${varName} berhasil disalin ke clipboard!`);
     }).catch(err => {
